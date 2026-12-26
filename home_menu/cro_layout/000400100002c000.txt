@@ -1,0 +1,6 @@
+# NNID Settings: WebKit from the system data archive 0004001b00018202 ("ldr:ro: <name> at ..." in the log)
+system_dumps/system_data/x_0004001b00018202/romfs/cro2/oss.cro 01274000
+system_dumps/system_data/x_0004001b00018202/romfs/cro2/webkit.cro 01453000
+# as a New 3DS (system_model=new3ds...): more memory, and the program maps them 5 MiB higher
+system_dumps/system_data/x_0004001b00018202/romfs/cro2/oss.cro 01774000
+system_dumps/system_data/x_0004001b00018202/romfs/cro2/webkit.cro 01953000

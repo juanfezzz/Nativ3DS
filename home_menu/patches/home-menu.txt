@@ -1,0 +1,6 @@
+# HOME Menu (0004003000008f02): a title that isn't allowed to run (APT 0x0105 answers 0) opens dialog 133,
+# "Descargando..." with its bar, which opens the title when it is done, instead of 232 ("this title can't be
+# used"). Here 0 means that it has to be made native first (home_menu/title_dialog.cpp).
+of 51fb5219d50e088679a0186e6f7abf43d55492954014af8e19331493c013a399
+002bdf3c e3a00085   # dialog 133
+002bdf44 e5c5a1b2   # of the family of 0x2c0010: the one that opens titles ends first

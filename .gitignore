@@ -1,0 +1,44 @@
+/build/
+/dist/
+/extracted/
+/generated/
+/logs/
+/LauncherData/
+/tools/builder.py
+__pycache__/
+*.3ds
+*.cci
+*.cxi
+/rom_usa_rev1.3ds
+/rom_usa_rev1/
+
+# Nintendo system dumps (HOME Menu, FBI...): never committed
+/system_dumps/
+
+# test data with console identifiers
+/bat/
+
+# the user's own files, keys and console: never published
+*.cia
+*.app
+*.cfa
+*.nds
+*.gba
+*.bcfnt
+*.bcsar
+*.sav
+*keys*.txt
+seeddb.bin
+boot9*.bin
+otp.*
+ctcert.bin
+movable.sed
+SecureInfo_*
+LocalFriendCodeSeed_*
+*.der
+*.key
+*.jks
+/identity/
+/keys/
+/userdata/
+/nand/

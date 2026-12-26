@@ -1,0 +1,3 @@
+# the Internet Browser's modules and where ldr:ro maps them ("ldr:ro: <name> at ..." in the log)
+cro/oss.cro 007e8000
+cro/webkit.cro 009ea000

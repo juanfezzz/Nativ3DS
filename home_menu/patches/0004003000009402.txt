@@ -1,0 +1,16 @@
+# Internet Browser (spider): its graphics heap.
+# The heap table (0x10ae00-0x10b120) carves DEVICE-ROOT (linear memory: DEVICE-RST + 0xfd000) into
+# DEVICE (0xa7000), DEVICE-RST (~1 MiB), DEVICE-BRE (0x39000) and GFX-FCRAM (0x1a000, index 8, the heap
+# the graphics library's allocator uses); DEVICE-VLT takes the rest of the 8 MiB of linear memory from
+# linear + 0x200000. The graphics start-up (nngx: 0x30fc state, a 0x101c0 command buffer, 0x4000,
+# 0x8010...) needs ~0x20000 and asserted in HeapExp.cpp:160, and every heap of DEVICE-ROOT is full
+# (taking from DEVICE or DEVICE-RST ran them out). So: 9 MiB of linear memory, DEVICE-VLT moved to
+# linear + 0x280000 (same size), DEVICE-ROOT 0x43000 larger and GFX-FCRAM 0x43000 larger.
+of c11ba5b8e34da84222357ce834c84e361814fd4794959ab7087e60c33d1dd7fc
+002430b0 e3a00609   # linear memory committed: 0x900000
+0010b428 e3a00609   # the same, when it sets it again (growing, it must be whole MiB: 0x880000
+                             # failed with 0xE0E01BF2 when a page was opened)
+0010afb0 e2850814   # DEVICE-ROOT: + 0x140000
+0010b034 e3a01a5d   # GFX-FCRAM block: 0x5d000
+0010b048 e3a02a5d   # GFX-FCRAM heap: 0x5d000
+0010b0e8 e2803828   # DEVICE-VLT: + 0x280000

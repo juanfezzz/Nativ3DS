@@ -1,0 +1,2 @@
+# Mario Party: The Top 100: one module at a time (dll/*.cro.p, 109 of them), always at the same address
+* 0087d000
