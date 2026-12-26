@@ -1,25 +1,58 @@
-# Nativ3DS
+<div align="center">
 
-The Nintendo 3DS' HOME Menu, its applets and its applications as native Windows programs, made on your PC from **your own** console's files. No 3DS emulator: the console's code is recompiled for your processor, and so is each game you install.
+<img src="docs/banner.png" alt="Nativ3DS: your console, native on Windows" width="820">
 
-- Both screens in one window, in several layouts, or the lower one on an Android phone (`phone/`).
-- System Settings, Mii Maker, StreetPass Mii Plaza, Camera, Sound, Internet Browser, Friend List and the rest, as on the console.
-- FBI, homebrew (`.3dsx`), LayeredFS, cheats, plugins and the Rosalina menu, as with Luma3DS.
-- Nintendo DS games (with melonDS) and Game Boy Advance Virtual Console (with mGBA).
+<br>
 
-**It contains nothing of Nintendo's**: no code, pictures, sounds, keys or games, and it doesn't download any. The installer takes them from the files you already have, and what it makes from them is yours alone: don't share the installed folder.
+**The HOME Menu, applets, applications and games of your own Nintendo 3DS, recompiled as native Windows programs.**
+
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-e60026?style=flat-square)
+![C++](https://img.shields.io/badge/C%2B%2B-787a82?style=flat-square)
+![Vulkan](https://img.shields.io/badge/Vulkan-787a82?style=flat-square)
+[![MIT license](https://img.shields.io/badge/license-MIT-787a82?style=flat-square)](LICENSE)
+
+[Features](#features) · [Install](#install) · [Español](#español) · [Build it](BUILD.md) · [Legal notice](#legal-notice)
+
+</div>
+
+---
+
+Not an emulator of the 3DS: its code is recompiled for your processor on your own PC, from **your own** console's files, and so is each game that you install.
+
+> [!IMPORTANT]
+> **It contains nothing of Nintendo's**: no code, pictures, sounds, keys or games, and it doesn't download any. What the installer makes from your files is yours alone: don't share the installed folder.
+
+## Features
+
+| | |
+|---|---|
+| **The whole console** | HOME Menu, System Settings, Mii Maker, StreetPass Mii Plaza, Camera, Sound, Internet Browser, Friend List and more |
+| **Your screens** | Both in one window, in several layouts, or the lower one on an Android phone ([`phone/`](phone)) |
+| **Your way** | Resolution, filters, stereoscopic 3D, controls and gyroscope, for everything or for one game |
+| **Homebrew** | FBI, `.3dsx`, LayeredFS, cheats, plugins and the Rosalina menu, as with Luma3DS |
+| **Other consoles** | Nintendo DS games (with melonDS) and Game Boy Advance Virtual Console (with mGBA) |
 
 ## Install
 
-1. Have your American 3DS' system files in Azahar or AzaharPlus (or copy its `title` folder). If they are encrypted, `aes_keys.txt` must be with them, in `sysdata`.
-2. Open `InstalarNativ3DS.exe` (in Releases) and follow it. It finds those files by itself or asks for their folder, and asks for `FBI.cia`, a free program that you download from [its page](https://github.com/Steveice10/FBI/releases). It takes about 15 minutes on a 6-core PC and needs 8 GB free meanwhile.
-3. When it ends, the console starts with its first setup. Put your own `.cia` files in `sdmc/cias` and install them with FBI: each is prepared once, by itself.
+**You need** Windows 10 or 11 (64 bits), a graphics card with Vulkan, 8 GB free while it installs, and the system files of your American 3DS. A processor with AVX2 is recommended.
 
-Windows 10 or 11 of 64 bits, a processor with AVX2 recommended and a graphics card with Vulkan.
+1. **Your console's files.** Have them in Azahar or AzaharPlus, or copy its `title` folder. If they are encrypted, `aes_keys.txt` must be with them, in `sysdata`.
+2. **FBI.** Download `FBI.cia`, a free program, from [its page](https://github.com/Steveice10/FBI/releases).
+3. **The installer.** Open `InstalarNativ3DS.exe` and follow it. It finds those files by itself, or asks for them.
+4. **Your games.** Put your own `.cia` files in `sdmc/cias` and install them with FBI. Each is prepared once, by itself.
 
-## En español
+## Español
 
-Nativ3DS convierte el Menú HOME, los applets y las aplicaciones de **tu** Nintendo 3DS en programas nativos de Windows, y también cada juego que instales. No incluye nada de Nintendo: el instalador lo prepara todo en tu PC con los archivos que ya tienes en Azahar o AzaharPlus (de una consola americana). Descarga `FBI.cia` de [su página](https://github.com/Steveice10/FBI/releases), abre `InstalarNativ3DS.exe`, sigue los pasos y, al terminar, instala tus `.cia` con FBI desde la carpeta `sdmc/cias`. No compartas la carpeta instalada.
+**El Menú HOME, los applets, las aplicaciones y los juegos de tu propia Nintendo 3DS, convertidos en programas nativos de Windows.**
+
+No es un emulador de 3DS: su código se recompila para tu procesador, en tu PC y con los archivos de **tu** consola. No incluye nada de Nintendo ni lo descarga.
+
+1. **Los archivos de tu consola** (americana): en Azahar o AzaharPlus, o una copia de su carpeta `title`. Si están cifrados, con `aes_keys.txt` en `sysdata`.
+2. **FBI:** descarga `FBI.cia`, un programa libre, de [su página](https://github.com/Steveice10/FBI/releases).
+3. **El instalador:** abre `InstalarNativ3DS.exe` y sigue los pasos.
+4. **Tus juegos:** pon tus `.cia` en `sdmc/cias` e instálalos con FBI.
+
+No compartas la carpeta instalada: contiene archivos hechos a partir de los de tu consola.
 
 ## Source and license
 
