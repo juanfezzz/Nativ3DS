@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compatibilidad de Nativ3DS</title>
+<meta name="description" content="How each Nintendo 3DS game works in Nativ3DS.">
+<meta property="og:title" content="Nativ3DS: compatibility">
+<meta property="og:description" content="How each Nintendo 3DS game works in Nativ3DS.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://juanfezzz.github.io/Nativ3DS/compatibility.html">
+<meta property="og:image" content="https://juanfezzz.github.io/Nativ3DS/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="icon" href="site/mark.png">
+<style>
+@font-face{font-family:PJ;font-weight:500;src:url(site/PlusJakartaSans-Medium.ttf);font-display:swap}
+@font-face{font-family:PJ;font-weight:700;src:url(site/PlusJakartaSans-Bold.ttf);font-display:swap}
+@font-face{font-family:PJ;font-weight:800;src:url(site/PlusJakartaSans-ExtraBold.ttf);font-display:swap}
+@view-transition{navigation:auto}#bar{view-transition-name:bar}::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+:root{color-scheme:dark;--back:#0b0c0f;--red:#e60012;--soft:rgb(255 255 255/.8);--line:rgb(255 255 255/.15);--pad:clamp(16px,5vw,80px);--ease:cubic-bezier(.2,.8,.2,1);--s5:#3ddc84;--s4:#9bdc3d;--s3:#ffc93d;--s2:#ff8f3d;--s1:#ff4d5e;--s0:#7d818c}
+*{box-sizing:border-box;margin:0}html{overflow-x:clip}
+body{background:var(--back);color:#fff;font:500 16px/1.55 PJ,system-ui,sans-serif}
+a{color:inherit}button,input,select{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#bar{position:fixed;z-index:50;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:22px;width:min(960px,calc(100% - 28px));padding:8px 10px 8px 24px;border-radius:99px;font-weight:700;font-size:15px;background:rgb(20 21 26/.82);backdrop-filter:blur(18px);box-shadow:0 0 0 1px var(--line),0 14px 44px rgb(0 0 0/.5)}
+#bar img{height:20px;display:block}#bar nav{display:flex;gap:26px;margin-left:auto}#bar nav a{text-decoration:none;padding:10px 0}#bar nav a:hover,#bar nav .now{box-shadow:inset 0 -3px var(--red)}#lang{padding:10px 18px;border-radius:99px;background:rgb(255 255 255/.12)}#lang:hover{background:rgb(255 255 255/.24)}
+header{position:relative;overflow:hidden;padding:clamp(120px,19vh,200px) var(--pad) 44px;isolation:isolate}
+#strip{position:absolute;inset:0;z-index:-1;display:flex;gap:16px;align-items:center;width:max-content;opacity:.5;animation:run 90s linear infinite;mask:linear-gradient(#000,transparent)}#strip img{height:200px;border-radius:10px;transform:rotate(-6deg)}@keyframes run{to{transform:translateX(-50%)}}
+header::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--back) 8%,rgb(11 12 15/.72) 60%,rgb(11 12 15/.4)),linear-gradient(transparent 40%,var(--back))}
+h1{font-weight:800;font-size:clamp(38px,6vw,84px);line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+header p{color:var(--soft);max-width:58ch;margin-top:18px;font-size:18px;text-wrap:pretty}
+main{padding:0 var(--pad) 90px;max-width:1500px;margin:auto}
+#states{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+#states button{text-align:left;padding:16px 18px;border-radius:18px;background:rgb(255 255 255/.06);transition:.4s var(--ease);position:relative;overflow:hidden}#states button:hover{background:rgb(255 255 255/.12);transform:translateY(-4px)}
+#states button::before{content:"";position:absolute;inset:auto 0 0;height:4px;background:var(--c)}#states button.on{background:var(--c);color:#0b0c0f}
+#states b{display:block;font-weight:800;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}#states span{font-weight:700;font-size:15px}
+#tools{position:sticky;top:78px;z-index:20;display:flex;flex-wrap:wrap;gap:10px;padding:16px 0;background:linear-gradient(var(--back) 80%,transparent)}
+#tools input,#tools select{background:#1e2027;border:1px solid var(--line);border-radius:99px;padding:13px 20px}#tools input{flex:1 1 260px;min-width:0}#tools select{appearance:none;padding-right:38px;background:#1e2027 linear-gradient(45deg,transparent 50%,#fff 50%) right 20px center/7px 7px no-repeat;font-weight:700}#tools option{background:#1e2027}
+#count{color:var(--soft);margin:6px 0 14px;font-size:15px}
+.g{display:grid;grid-template-columns:104px minmax(0,1fr) 150px 180px;gap:8px 26px;align-items:center;padding:14px 18px 14px 14px;margin-bottom:8px;border-radius:20px;background:rgb(255 255 255/.045);transition:background .3s;animation:come .5s var(--ease) both}@keyframes come{from{opacity:0;transform:translateY(18px)}}.g:hover{background:rgb(255 255 255/.1)}
+.g .c{width:104px;height:92px;border-radius:10px;overflow:hidden;background:linear-gradient(150deg,#2b2e37,#17191f)}.g .c{position:relative;display:grid;place-items:center;font-weight:800;font-size:34px;color:rgb(255 255 255/.45)}.g .c>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+/* downloadable games: only the game's own picture, taken out of the shop's frame */
+.g .c>s{position:absolute;inset:0;overflow:hidden}.g .c>s>img{position:absolute;max-width:none}.g .c>s:first-of-type>img{width:440%;left:-140%;top:-85%;filter:blur(9px) brightness(.6)}.g .c>s+s{inset:auto 0;top:50%;transform:translateY(-50%);aspect-ratio:209/86}.g .c>s+s>img{width:191.4%;left:-35.4%;top:-92%}
+.g h2{font-weight:700;font-size:18px;line-height:1.25;overflow-wrap:anywhere}.g small{display:block;font-size:14px;color:rgb(255 255 255/.72)}
+.g .n b{display:block;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}.g .n u{display:block;height:6px;border-radius:6px;background:rgb(255 255 255/.14);margin-top:4px;overflow:hidden}.g .n u i{display:block;height:100%;border-radius:6px;background:#fff}
+.g .s{justify-self:end;text-align:right}.pill{display:inline-block;padding:6px 15px;border-radius:99px;background:var(--c);color:#0b0c0f;font-weight:800;font-size:15px}.s a{display:block;font-size:14px;margin-top:7px;text-underline-offset:4px}
+#none{padding:60px 0;text-align:center;font-size:20px;font-weight:700}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px 40px;margin-top:22px}dt{font-weight:800;font-size:18px;display:flex;align-items:center;gap:10px}dt::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--c)}dd{margin:4px 0 0;color:var(--soft)}
+section h3{font-weight:800;font-size:clamp(28px,3.4vw,46px);letter-spacing:-.03em;margin-top:80px;line-height:1.1}
+footer{padding:0 var(--pad) 50px;max-width:1500px;margin:auto;font-size:14px;color:var(--soft)}
+@media(max-width:980px){#states{grid-template-columns:repeat(4,1fr)}.g{grid-template-columns:78px minmax(0,1fr) auto}.g .c{width:78px;height:69px}.g .n{grid-column:2/4}.g .n:empty{display:none}.g .s{grid-column:3;grid-row:1}}
+@media(max-width:620px){#states{grid-template-columns:repeat(2,1fr)}#states b{font-size:24px}#states button{padding:12px 15px}#bar{padding-left:18px;gap:14px}#bar img{height:15px}#bar nav .x{display:none}.g{grid-template-columns:70px minmax(0,1fr);gap:8px 14px}.g .c{width:70px;height:62px}.g .s{grid-column:2;grid-row:auto;justify-self:start;text-align:left;display:flex;align-items:center;gap:14px}.s a{margin:0}.g .n{grid-column:2}#tools input{flex-basis:100%}#tools select{flex:1 1 28%;min-width:0;padding-left:14px;font-size:14px}#tools{top:66px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bar"><a href="./" aria-label="Nativ3DS"><img src="site/logo.png" alt="" width="135" height="20" style="width:auto"></a><nav><a class="x" href="./" data-en="Home">Inicio</a><a class="now" href="compatibility.html" data-en="Compatibility">Compatibilidad</a><a class="x" href="https://github.com/juanfezzz/Nativ3DS">GitHub</a></nav><button id="lang" type="button"></button></div>
+<header><div id="strip" aria-hidden="true"></div><h1 data-en="How each game works">Cómo va cada juego</h1><p data-en="Nativ3DS 1.0.0 is new: few games have been tested, and none from start to end, so none is «Perfect» yet. If you try one, tell us.">Nativ3DS 1.0.0 acaba de salir: se han probado pocos juegos, y ninguno de principio a fin, así que aún no hay ninguno «Perfecto». Si pruebas uno, cuéntanoslo.</p></header>
+<main>
+<div id="states"></div>
+<div id="tools"><input id="find" type="search" autocomplete="off"><select id="region"></select><select id="kind"></select><select id="order"></select></div>
+<p id="count" role="status"></p><div id="list"></div><div id="end"></div><p id="none" hidden data-en="No game with those filters.">Ningún juego con esos filtros.</p>
+<section><h3 data-en="What each state means">Qué significa cada estado</h3><dl id="means"></dl></section>
+</main>
+<footer><p data-en="Independent project, not affiliated with or endorsed by Nintendo. The names and covers come from GameTDB and SteamGridDB and belong to their owners; no game is included or offered here.">Proyecto independiente, sin relación con Nintendo ni respaldo suyo. Los nombres y las portadas vienen de GameTDB y SteamGridDB y son de sus dueños; aquí no se incluye ni se ofrece ningún juego.</p></footer>
+<script>
+const $=s=>document.querySelector(s),STATES=[5,4,3,2,1,0]
+const T={es:{all:'Todos',5:'Perfecto',4:'Jugable',3:'Inicia',2:'Intro o menú',1:'No funciona',0:'Sin probar',find:'Buscar entre todos los juegos',native:'código nativo',report:'Contar cómo va',region:['Todas las regiones','EE. UU.','Europa','Japón','Corea','Taiwán','China'],kind:['Todo tipo','Juegos de 3DS','Consola Virtual'],order:['Mejor estado primero','Por nombre','Más código nativo'],n:n=>n==1?'1 juego':n.toLocaleString('es')+' juegos',
+ means:{5:'Jugado de principio a fin sin ningún fallo.',4:'Se juega bien en lo que se ha probado, con fallos menores o ninguno.',3:'Abre y entra, pero se ha jugado muy poco o tiene fallos importantes.',2:'Se queda en la introducción o en el menú.',1:'No abre o se cierra al empezar.',0:'Nadie ha contado todavía cómo va.',p:['Código nativo','La parte del programa del juego que ya se convierte por adelantado. El resto se convierte al jugar. No mide lo bien que funciona.']}},
+en:{all:'All',5:'Perfect',4:'Playable',3:'Starts',2:'Intro/Menu',1:'Broken',0:'Untested',find:'Search every game',native:'native code',report:'Tell us how it goes',region:['Every region','USA','Europe','Japan','Korea','Taiwan','China'],kind:['Every kind','3DS games','Virtual Console'],order:['Best state first','By name','Most native code'],n:n=>n==1?'1 game':n.toLocaleString('en')+' games',
+ means:{5:'Played from start to end without a single problem.',4:'Plays well as far as it has been tested, with minor problems or none.',3:'Opens and gets in game, but has been played very little or has serious problems.',2:'Stops at the introduction or the menu.',1:"Doesn't open, or closes at the start.",0:'Nobody has said yet how it goes.',p:['Native code','The part of the game\'s program that is converted in advance. The rest is converted as it is played. It does not measure how well it works.']}}}
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')
+const safe=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
+const cover=i=>`https://art.gametdb.com/3ds/coverM/${{E:'US',J:'JA',K:'KO',A:'US',W:'ZH'}[i[3]]||'EN'}/${i}.jpg`
+let en=!(navigator.language||'es').startsWith('es'),games=[],asked=new URLSearchParams(location.search),state=asked.get('state')??'all',shown=[],drawn=0
+const words=[...document.querySelectorAll('[data-en]')].map(e=>[e,e.textContent,e.dataset.en]),t=()=>T[en?'en':'es']
+function filter(){const q=fold($('#find').value).trim().split(' '),r=$('#region').value,k=$('#kind').value,o=$('#order').value
+ const some=games.filter(g=>q.every(w=>g.f.includes(w))&&(r=='0'||g.r.includes('_UEJKTC'[r]))&&(k=='0'||(k=='2')==g.vc))
+ const n={all:some.length};STATES.forEach(s=>n[s]=0);some.forEach(g=>n[g.s]++)
+ $('#states').innerHTML=['all',...STATES].map(s=>`<button type="button" data-s="${s}" class="${s==state?'on':''}" aria-pressed="${s==state}" style="--c:${s=='all'?'#fff':`var(--s${s})`}"><b>${n[s].toLocaleString(en?'en':'es')}</b><span>${t()[s]}</span></button>`).join('')
+ shown=some.filter(g=>state=='all'||g.s==state);const by=(a,b)=>a.i-b.i
+ shown.sort(o=='1'?by:o=='2'?(a,b)=>(b.p||0)-(a.p||0)||by(a,b):(a,b)=>b.s-a.s||(b.p||0)-(a.p||0)||by(a,b))
+ const u=new URLSearchParams();if($('#find').value.trim())u.set('q',$('#find').value.trim());if(state!='all')u.set('state',state);for(const x of['region','kind','order'])if($('#'+x).value!='0')u.set(x,$('#'+x).value);history.replaceState(null,'',location.pathname+(u+''?'?'+u:''))
+ $('#count').textContent=t().n(shown.length);$('#none').hidden=!!shown.length;$('#list').innerHTML='';drawn=0;more()}
+const img=u=>`<img alt="" loading="lazy" src="${u}" onerror="const s=this.closest('s');(s||this).remove()">`
+const picture=g=>g.art?img(`https://cdn2.steamgriddb.com/thumb/${g.art}.jpg`):g.shop?`<s>${img(cover(g.id))}</s><s>${img(cover(g.id))}</s>`:img(cover(g.id))
+function row(g,d){const w=t(),title=encodeURIComponent(`[Compatibility] ${g.n}`),body=encodeURIComponent(`Game: ${g.n} (${g.id})\nState (Perfect / Playable / Starts / Intro-Menu / Broken): \nNativ3DS version: 1.0.0\nWindows, processor and graphics card: \nWhat works and what fails: \n`)
+ return`<article class="g" style="--c:var(--s${g.s});animation-delay:${d*25}ms"><div class="c">${safe(g.n[0])}${picture(g)}</div><div><h2>${safe(g.n)}</h2><small>${[...g.r].map(r=>w.region['_UEJKTC'.indexOf(r)]).join(', ')}${g.vc?', '+w.kind[2]:''}</small></div><div class="n">${g.p?`<b>${g.p.toLocaleString(en?'en':'es',{minimumFractionDigits:1})} %</b><small>${w.native}</small><u><i style="width:${g.p}%"></i></u>`:''}</div><div class="s"><span class="pill">${w[g.s]}</span><a href="https://github.com/juanfezzz/Nativ3DS/issues/new?title=${title}&body=${body}">${w.report}</a></div></article>`}
+function more(){if(drawn>=shown.length)return;const some=shown.slice(drawn,drawn+40);drawn+=some.length;$('#list').insertAdjacentHTML('beforeend',some.map((g,i)=>row(g,Math.min(i,12))).join(''))}
+new IntersectionObserver(e=>{if(e[0].isIntersecting)more()},{rootMargin:'1200px'}).observe($('#end'))
+function speak(){document.documentElement.lang=en?'en':'es';document.title=en?'Nativ3DS compatibility':'Compatibilidad de Nativ3DS';words.forEach(([e,a,b])=>e.textContent=en?b:a);$('#lang').textContent=en?'Español':'English'
+ const w=t();$('#find').placeholder=w.find;$('#find').setAttribute('aria-label',w.find);for(const k of['region','kind','order']){const s=$('#'+k),v=s.value||'0';s.innerHTML=w[k].map((x,i)=>`<option value="${i}">${x}</option>`).join('');s.value=v;s.setAttribute('aria-label',w[k][0])}
+ $('#means').innerHTML=STATES.map(s=>`<div style="--c:var(--s${s})"><dt>${w[s]}</dt><dd>${w.means[s]}</dd></div>`).join('')+`<div style="--c:#fff"><dt>${w.means.p[0]}</dt><dd>${w.means.p[1]}</dd></div>`;if(games.length)filter()}
+$('#lang').onclick=()=>{en=!en;speak()};let wait=0;$('#find').oninput=()=>{clearTimeout(wait);wait=setTimeout(filter,120)};['region','kind','order'].forEach(k=>$('#'+k).onchange=filter)
+$('#states').onclick=e=>{const b=e.target.closest('button');if(b){state=b.dataset.s==state?'all':b.dataset.s;filter();$(`#states [data-s="${b.dataset.s}"]`).focus({preventScroll:true})}}
+speak();$('#find').value=asked.get('q')||'';['region','kind','order'].forEach(k=>{const v=asked.get(k);if(v&&[...$('#'+k).options].some(o=>o.value==v))$('#'+k).value=v})
+if(!['all','0','1','2','3','4','5'].includes(state))state='all'
+addEventListener('keydown',e=>{if(e.key=='/'&&!e.target.closest('input,select')){e.preventDefault();$('#find').focus()}})
+Promise.all(['site/games.json','site/compatibility.json'].map(u=>fetch(u).then(r=>r.json()))).then(([list,how])=>{
+ games=list.map(([id,n,r,shop],i)=>{const h=how[id]||{};return{id,n,r,i,f:fold(n)+' '+id.toLowerCase(),vc:'TRQPUG'.includes(id[0]),s:h.state||0,p:h.native,art:h.art,shop}});filter()
+ const best=games.filter(g=>g.s>2&&!g.art).map(g=>`<img alt="" src="${cover(g.id)}" onerror="this.remove()">`).join('');$('#strip').innerHTML=best+best}).catch(()=>{$('#count').textContent=en?"The list couldn't be loaded.":'No se ha podido cargar la lista.'})
+</script>
+</body></html>

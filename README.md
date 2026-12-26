@@ -11,7 +11,7 @@
 ![Vulkan](https://img.shields.io/badge/Vulkan-787a82?style=flat-square)
 [![MIT license](https://img.shields.io/badge/license-MIT-787a82?style=flat-square)](LICENSE)
 
-[Features](#features) · [Launcher](#the-launcher) · [Options](#options) · [Controls](#controls) · [Install](#install) · [Español](#español) · [Build it](BUILD.md) · [Legal notice](#legal-notice)
+**[Website](https://juanfezzz.github.io/Nativ3DS/)** · **[Compatibility](https://juanfezzz.github.io/Nativ3DS/compatibility.html)** · [Features](#features) · [Launcher](#the-launcher) · [Options](#options) · [Controls](#controls) · [Install](#install) · [Español](#español) · [Build it](BUILD.md) · [Legal notice](#legal-notice)
 
 </div>
 

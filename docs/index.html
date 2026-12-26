@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nativ3DS: tu 3DS, viva en tu PC</title>
+<meta name="description" content="The HOME Menu, applications and games of your own Nintendo 3DS, recompiled as native Windows programs.">
+<meta property="og:title" content="Nativ3DS">
+<meta property="og:description" content="Your own 3DS, recompiled as native Windows programs.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://juanfezzz.github.io/Nativ3DS/">
+<meta property="og:image" content="https://juanfezzz.github.io/Nativ3DS/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="icon" href="site/mark.png">
+<link rel="preconnect" href="https://cdn2.steamgriddb.com">
+<style>
+@font-face{font-family:PJ;font-weight:500;src:url(site/PlusJakartaSans-Medium.ttf);font-display:swap}
+@font-face{font-family:PJ;font-weight:700;src:url(site/PlusJakartaSans-Bold.ttf);font-display:swap}
+@font-face{font-family:PJ;font-weight:800;src:url(site/PlusJakartaSans-ExtraBold.ttf);font-display:swap}
+@view-transition{navigation:auto}#bar{view-transition-name:bar}::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+:root{color-scheme:dark;--back:#0b0c0f;--red:#e60012;--soft:rgb(255 255 255/.8);--line:rgb(255 255 255/.15);--pad:clamp(20px,6vw,96px);--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0}html{scroll-padding-top:90px;overflow-x:clip}
+body{background:var(--back);color:#fff;font:500 17px/1.6 PJ,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:5px}
+#top{position:relative;height:100svh;min-height:560px;overflow:hidden;display:grid;place-items:center;text-align:center;isolation:isolate}
+/* the wall of games */
+#wall{position:absolute;inset:0;z-index:-2;perspective:1400px}
+#tilt{position:absolute;left:50%;top:50%;display:flex;gap:var(--g);--g:clamp(12px,1.3vw,22px);--w:clamp(118px,13.2vw,220px);transform-origin:50% 25%;transform:translate(-50%,-25%) translate(calc(var(--mx,0)*-22px),calc(var(--my,0)*-16px)) rotateX(calc(16deg - var(--my,0)*3deg)) rotateY(calc(-8deg + var(--mx,0)*4deg)) rotateZ(9deg) scale(1.12);transition:transform .5s ease-out}
+.col{display:flex;flex-direction:column;gap:var(--g);width:var(--w);flex:none;animation:up var(--t) linear infinite}
+.col:nth-child(even){animation-direction:reverse}
+@keyframes up{to{transform:translateY(calc(-50% - var(--g)/2))}}
+.col div{aspect-ratio:2/3;flex:none;border-radius:clamp(10px,1vw,16px);overflow:hidden;background:linear-gradient(160deg,#2a2d36,#15171c);box-shadow:0 14px 34px rgb(0 0 0/.5);transition:transform .45s var(--ease),filter .45s;filter:brightness(.74)}
+.col .b{aspect-ratio:400/352}
+.col div:hover{transform:scale(1.09);filter:brightness(1.12);z-index:2;position:relative}
+.col img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .8s}.col img.in{opacity:1}
+#shade{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 58% 56% at 50% 50%,rgb(11 12 15/.95) 18%,rgb(11 12 15/.66) 62%,transparent),linear-gradient(rgb(11 12 15/.55),transparent 22%,transparent 72%,var(--back))}
+/* over it */
+.mid{padding:0 20px;pointer-events:none;animation:come 1s var(--ease) both}.mid a{pointer-events:auto}
+@keyframes come{from{opacity:0;transform:translateY(26px) scale(.97)}}
+.mid img{width:min(80vw,660px);display:block;margin:0 auto;filter:drop-shadow(0 8px 34px rgb(0 0 0/.8))}
+h1{font-weight:800;font-size:clamp(25px,3vw,42px);line-height:1.15;letter-spacing:-.025em;margin:28px 0 32px;text-wrap:balance}
+.get{position:relative;display:inline-flex;align-items:center;gap:16px;overflow:hidden;background:var(--red);text-decoration:none;font-weight:800;font-size:clamp(19px,1.6vw,24px);line-height:1.2;padding:21px 40px 21px 34px;border-radius:99px;box-shadow:0 14px 50px rgb(230 0 18/.55);transition:transform .35s var(--ease),box-shadow .35s}
+.get:hover{transform:scale(1.06);box-shadow:0 18px 76px rgb(230 0 18/.85)}.get:active{transform:scale(.97)}
+.get::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgb(255 255 255/.42) 50%,transparent 62%);transform:translateX(-100%);animation:shine 4.5s ease-in-out infinite}
+@keyframes shine{55%,100%{transform:translateX(100%)}}
+.get svg{width:28px;height:28px;flex:none}.get:hover svg .d{animation:drop .7s var(--ease) infinite}
+@keyframes drop{from{transform:translateY(-5px)}to{transform:translateY(2px)}}
+#ver{margin-top:20px;font-size:15px;color:var(--soft)}
+#bar{position:fixed;z-index:50;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px 26px;width:min(1360px,calc(100% - 28px));padding:8px 10px 8px 24px;border-radius:99px;font-weight:700;font-size:15px;transition:width .8s var(--ease),background .5s,box-shadow .5s}
+#bar.on{width:min(960px,calc(100% - 28px));background:rgb(20 21 26/.82);backdrop-filter:blur(18px);box-shadow:0 0 0 1px var(--line),0 14px 44px rgb(0 0 0/.5)}
+#bar img{height:20px;width:auto;display:block;opacity:0;transform:translateY(14px);transition:.6s var(--ease)}#bar.on img{opacity:1;transform:none}
+#bar nav{display:flex;gap:26px;margin-left:auto}#bar nav a{position:relative;text-decoration:none;padding:10px 0}
+#bar nav a::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:3px;border-radius:3px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease)}#bar nav a:hover::after,#bar nav a.now::after{transform:scaleX(1)}
+#lang{padding:10px 18px;border-radius:99px;background:rgb(255 255 255/.12);transition:background .3s}#lang:hover{background:rgb(255 255 255/.24)}
+#tune{display:flex;align-items:center;gap:3px;height:42px;padding:0 16px;border-radius:99px;background:rgb(255 255 255/.12);transition:background .3s}#tune[hidden]{display:none}#tune:hover{background:rgb(255 255 255/.24)}#tune i{width:3px;height:16px;border-radius:3px;background:#fff;transform:scaleY(.25);transition:transform .3s}#tune span{margin-left:7px}#tune[aria-pressed=true]{background:var(--red)}#tune[aria-pressed=true] i{animation:beat .6s ease-in-out infinite alternate}#tune i:nth-child(2){animation-delay:-.35s!important}#tune i:nth-child(3){animation-delay:-.15s!important}#tune i:nth-child(4){animation-delay:-.5s!important}@keyframes beat{to{transform:scaleY(1)}}
+#line{position:absolute;left:28px;right:28px;bottom:-1px;height:2px;overflow:hidden;opacity:0;transition:opacity .4s}#bar.on #line{opacity:1}#line i{display:block;height:100%;background:var(--red);transform:scaleX(var(--p,0));transform-origin:left}
+.up{opacity:0;transform:translateY(44px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--i,0)*70ms)}.up.in{opacity:1;transform:none}
+/* the shelf, which slides as one scrolls */
+#library{height:340vh}#library>div{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,5svh,56px)}
+#library .glow{position:absolute;inset:-10%;z-index:-1;background-size:cover;background-position:center;filter:blur(70px) saturate(1.5) brightness(.62);transition:background-image 1s;opacity:.9}
+#library .glow::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--back) 9%,transparent 40%,transparent 62%,var(--back) 91%)}
+.head{padding:0 var(--pad);display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px}.head p{max-width:40ch}
+#shelf{display:flex;gap:clamp(18px,3vw,46px);width:max-content;padding:0 calc(50vw - var(--b)/2);--b:min(46svh,72vw,430px);will-change:transform}
+.case{position:relative;flex:none;width:var(--b);aspect-ratio:400/352;transform-style:preserve-3d;will-change:transform}
+.case img{position:absolute;inset:0;width:100%;height:100%;border-radius:4px 8px 8px 4px;box-shadow:0 34px 60px rgb(0 0 0/.55)}
+.case::before{content:"";position:absolute;left:0;top:0;bottom:0;width:30px;transform-origin:left;transform:rotateY(-90deg) translateX(-30px);background:linear-gradient(90deg,#a9abb2,#fff)}
+.case::after{content:"";position:absolute;inset:0;border-radius:4px 8px 8px 4px;background:linear-gradient(112deg,rgb(255 255 255/.3),transparent 30%,transparent 74%,rgb(255 255 255/.12))}
+/* the screens that go with the reader */
+#screens{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(24px,4vw,72px);max-width:1640px;margin:auto;padding:0 var(--pad)}
+.step{min-height:96svh;display:flex;flex-direction:column;justify-content:center;gap:18px}.stage{position:sticky;top:0;height:100svh;display:grid;align-content:center;padding-top:64px;perspective:1600px}#screens>div:first-child{position:relative;z-index:2;pointer-events:none}.step{transition:opacity .6s;opacity:.25}.step.on{opacity:1}
+#amb{position:absolute;inset:4% -22% 4% -75%;z-index:-1;pointer-events:none;mask:radial-gradient(closest-side,#000 20%,transparent)}#amb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(60px) saturate(1.6) brightness(.6);opacity:0;transition:opacity 1.2s}#amb img.on{opacity:.85}
+.box{position:relative;aspect-ratio:16/10;width:min(100%,calc((100svh - 130px)*1.6))}
+.scr{position:absolute;overflow:hidden;border-radius:clamp(8px,1.1vw,18px);background:#14161c;box-shadow:0 0 0 1px var(--line),0 34px 80px rgb(0 0 0/.55);transition:left .9s var(--ease),top .9s var(--ease),width .9s var(--ease)}
+.scr>b{position:absolute;inset:0;background-size:100% 200%;background-position:0 0;opacity:0;transition:opacity .8s}.scr>b.in{opacity:1}
+#up{aspect-ratio:5/3}#low{aspect-ratio:4/3;z-index:2}#low>b{background-size:125% 200%;background-position:50% 100%}
+#dot{position:absolute;width:15%;aspect-ratio:1;border-radius:50%;left:calc(50% + var(--mx,0)*38%);top:calc(50% + var(--my,0)*36%);transform:translate(-50%,-50%);background:rgb(255 255 255/.3);box-shadow:0 0 0 3px #fff,0 0 0 4px rgb(0 0 0/.35);transition:left .25s ease-out,top .25s ease-out,opacity .4s}
+#phone{position:absolute;left:62%;top:27%;width:38%;height:46%;border-radius:28px;background:#08090b;box-shadow:0 0 0 2px #5a5d66,0 34px 80px rgb(0 0 0/.6);opacity:0;transform:translateX(18%) rotate(9deg);transition:.9s var(--ease)}
+.box[data-l="0"] #up{left:0;top:24%;width:54%}.box[data-l="0"] #low{left:56.8%;top:24%;width:43.2%}
+.box[data-l="1"] #up{left:25%;top:1%;width:50%}.box[data-l="1"] #low{left:30%;top:51%;width:40%}
+.box[data-l="2"] #up{left:0;top:14.5%;width:74%}.box[data-l="2"] #low{left:76%;top:56.7%;width:24%}
+.box[data-l="3"] #up{left:0;top:2%;width:100%}.box[data-l="3"] #low{left:72%;top:64%;width:26%}
+.box[data-l="phone"] #up{left:0;top:19%;width:59%}.box[data-l="phone"] #low{left:66.5%;top:31.5%;width:29%}.box[data-l="phone"] #phone{opacity:1;transform:none}
+.box[data-l="home"] #up{left:27%;top:1%;width:46%}.box[data-l="home"] #low{left:29%;top:48.5%;width:42%}.box[data-l="home"] #dot{opacity:0}
+#menu{position:absolute;inset:0;background:#eceae7;display:grid;grid-template-columns:repeat(4,1fr);gap:5%;padding:7%;align-content:center;opacity:0;transition:opacity .5s}
+#menu i{aspect-ratio:1;border-radius:22%;overflow:hidden;box-shadow:0 2px 8px rgb(0 0 0/.3);transform:scale(0);transition:transform .6s var(--ease) calc(var(--n)*40ms)}#menu img{width:100%;height:100%;object-fit:cover;display:block}
+.box[data-l="home"] #menu{opacity:1}.box[data-l="home"] #menu i{transform:none}
+/* the words that slide with the scroll */
+#words{overflow:hidden;padding:clamp(50px,10vh,110px) 0 0;font-weight:800;font-size:clamp(44px,8.500vw,140px);line-height:1.12;letter-spacing:-.04em;white-space:nowrap}#words div{width:max-content;will-change:transform}#words span{margin-right:.45em}#words div+div{color:var(--red)}
+/* does your game work? */
+#ask{position:relative;text-align:center;padding-top:clamp(90px,16vh,170px)}#ask h2{padding:0 20px}#ask form{display:flex;gap:10px;width:min(640px,calc(100% - 40px));margin:34px auto 0;padding:8px;border-radius:99px;background:#1e2027;box-shadow:0 0 0 1px var(--line),0 24px 60px rgb(0 0 0/.4);transition:box-shadow .3s}#ask form:focus-within{box-shadow:0 0 0 3px var(--red),0 24px 70px rgb(230 0 18/.3)}
+#ask input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;font-size:18px;padding:12px 20px}#ask button{background:var(--red);font-weight:800;padding:12px 28px;border-radius:99px;transition:transform .3s var(--ease)}#ask button:hover{transform:scale(1.05)}#ask>p{margin-top:18px;padding:0 20px}
+.belt{overflow:hidden;margin-top:44px;mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}.belt+.belt{margin-top:18px}.belt div{display:flex;gap:18px;width:max-content;animation:belt 80s linear infinite}.belt+.belt div{animation-direction:reverse}.belt:hover div{animation-play-state:paused}.belt img{height:clamp(110px,13vw,176px);aspect-ratio:400/352;border-radius:8px;transition:transform .4s var(--ease)}.belt img:hover{transform:scale(1.06)}@keyframes belt{to{transform:translateX(calc(-50% - 9px))}}
+/* the three steps, one over the other */
+h2{font-weight:800;font-size:clamp(36px,5.2vw,74px);line-height:1.03;letter-spacing:-.035em;text-wrap:balance}
+p{color:var(--soft);text-wrap:pretty}h3{font-weight:800;font-size:clamp(28px,3.6vw,52px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+.wrap{max-width:1360px;margin:auto;padding:clamp(90px,16vh,180px) var(--pad) 0}
+.cards{margin-top:52px}
+.card{position:sticky;top:calc(92px + var(--n)*20px);min-height:min(64svh,520px);margin-bottom:26px;border-radius:36px;padding:clamp(28px,4vw,60px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center;overflow:hidden;background:var(--c);color:var(--k);transform-origin:50% 0;transform:scale(var(--s,1));box-shadow:0 -14px 44px rgb(0 0 0/.35)}
+.card p{color:inherit;font-size:clamp(17px,1.4vw,20px);margin-top:18px;max-width:42ch}.card .pic{position:relative;height:100%;min-height:230px;display:grid;place-items:center}
+.duo{position:relative;width:74%;aspect-ratio:1.25}.duo i{position:absolute;border:clamp(12px,1.5vw,22px) solid #fff;border-radius:28px;width:64%;aspect-ratio:5/3;animation:float 5s ease-in-out infinite alternate}.duo i+i{right:0;bottom:0;width:54%;aspect-ratio:4/3;border-color:rgb(255 255 255/.55);animation-delay:-2.5s}
+@keyframes float{from{transform:translateY(-9px)}to{transform:translateY(11px)}}
+.prep{width:min(100%,380px)}.prep>div{position:relative;border-radius:12px;overflow:hidden;box-shadow:0 26px 50px rgb(0 0 0/.3)}.prep img{width:100%;display:block}.prep img+img{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--v,0)*100%) 0 0)}.prep img:first-child{filter:grayscale(1) brightness(.6)}
+.prep b{display:flex;justify-content:space-between;margin:20px 0 9px;font-variant-numeric:tabular-nums}.prep u{display:block;height:9px;border-radius:9px;background:rgb(0 0 0/.14);overflow:hidden}.prep u i{display:block;height:100%;border-radius:9px;background:var(--red);transform:scaleX(var(--v,0));transform-origin:left}
+.fan img{position:absolute;left:50%;top:50%;width:min(40%,210px);border-radius:12px;box-shadow:0 22px 44px rgb(0 0 0/.5);transition:transform .9s var(--ease);transform:translate(-50%,-50%) rotate(calc((var(--n) - 2)*var(--f,0deg))) translateX(calc((var(--n) - 2)*var(--d,0%)))}.card.in .fan,.card:hover .fan{--f:9deg;--d:46%}
+/* questions */
+#faq{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(28px,5vw,90px);align-items:start}#faq .t{position:sticky;top:110px}#faq .t p{margin:18px 0 0}
+details{border-radius:20px;background:rgb(255 255 255/.06);margin-bottom:10px;transition:background .4s;overflow:hidden}details:hover,details.open{background:rgb(255 255 255/.12)}
+summary{list-style:none;cursor:pointer;font-weight:700;font-size:18px;line-height:1.35;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px}summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:18px;height:18px;background:linear-gradient(#fff,#fff) center/100% 3px no-repeat,linear-gradient(#fff,#fff) center/3px 100% no-repeat;transition:transform .5s var(--ease)}details.open summary::after{transform:rotate(135deg)}
+details>div{height:0;overflow:hidden;transition:height .5s var(--ease)}details p{padding:0 24px 22px;max-width:66ch}
+code{background:rgb(255 255 255/.12);padding:2px 7px;border-radius:6px;font-size:.88em;overflow-wrap:anywhere}
+/* the end */
+footer{position:relative;margin-top:clamp(100px,18vh,200px);text-align:center;overflow:hidden;padding:clamp(60px,10vh,120px) var(--pad) 0;background:radial-gradient(ellipse 80% 70% at 50% 100%,rgb(230 0 18/.5),transparent)}
+footer h2{margin-bottom:34px}footer .small{font-size:14px;max-width:84ch;margin:44px auto 0}footer .links{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 28px;margin-top:40px;font-weight:700}footer .links a{padding:8px 0;text-underline-offset:6px;text-decoration-color:transparent;transition:text-decoration-color .3s}footer .links a:hover{text-decoration-color:var(--red)}
+#row{display:flex;justify-content:center;margin:56px -40px -34px;perspective:1000px}#row img{flex:none;width:clamp(110px,13vw,210px);margin:0 -12px;border-radius:8px;box-shadow:0 -10px 34px rgb(0 0 0/.5);transform:translateY(calc(110% - var(--y,0)*110% + var(--l,0px))) rotate(calc((var(--n) - 5)*2.2deg));transition:transform .5s ease-out}
+@media(max-width:800px){
+ #shade{background:radial-gradient(ellipse 105% 46% at 50% 50%,rgb(11 12 15/.95) 20%,rgb(11 12 15/.62) 66%,transparent),linear-gradient(rgb(11 12 15/.6),transparent 22%,transparent 72%,var(--back))}
+ #bar nav{gap:18px}#bar nav a.x,#bar nav a[href="#how"]{display:none}#tune span{display:none}#tune{padding:0 13px}.get{font-size:18px;padding:19px 24px 19px 20px;gap:10px;white-space:nowrap}#bar{padding-left:18px;gap:16px}#bar img{height:15px}
+ #screens{display:flex;flex-direction:column;gap:0}.stage{order:-1;height:auto;top:64px;z-index:5;padding:14px 0 26px;background:linear-gradient(var(--back) 88%,transparent)}.step{min-height:64svh}#tv{width:100%}.stage{padding-top:14px}#picks{gap:8px;margin-top:10px}#picks button{max-width:62px}#under{width:100%}#cap{font-size:13px}
+ .card{grid-template-columns:1fr;border-radius:26px;min-height:0}#faq{grid-template-columns:1fr}#faq .t{position:static}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}.up{opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body>
+<div id="bar"><a href="#top" aria-label="Nativ3DS"><img src="site/logo.png" alt=""></a><nav><a class="x" href="#library" data-en="Library">Biblioteca</a><a class="x" href="#screens" data-en="Screens">Pantallas</a><a href="#how" data-en="Install">Instalar</a><a href="compatibility.html" data-en="Compatibility">Compatibilidad</a><a class="x" href="#faq" data-en="Questions">Preguntas</a><a class="x" href="https://github.com/juanfezzz/Nativ3DS">GitHub</a></nav><button id="tune" type="button" hidden aria-pressed="false"><i></i><i></i><i></i><i></i><span></span></button><button id="lang" type="button">English</button><span id="line"><i></i></span></div>
+<header id="top">
+ <div id="wall" aria-hidden="true"><div id="tilt"></div></div><div id="shade"></div>
+ <div class="mid"><img src="site/logo.png" alt="Nativ3DS" width="640" height="95" style="height:auto">
+ <h1 data-en="Your 3DS, alive on your PC.">Tu 3DS, viva en tu PC.</h1>
+ <a class="get" href="https://github.com/juanfezzz/Nativ3DS/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="d" d="M12 4v11m-5-5 5 5 5-5"/><path d="M4 20h16"/></svg><span data-en="Download for Windows">Descargar para Windows</span></a>
+ <p id="ver" data-en="Free, for Windows 10 and 11">Gratis, para Windows 10 y 11</p></div>
+</header>
+<main>
+<section id="library"><div><span class="glow"></span><div class="head"><h2 class="up" data-en="Your library, back on the shelf">Tu biblioteca, otra vez en la estantería</h2><p class="up" style="--i:1" data-en="A launcher with the covers, the 3D logo, the music and the time played of each of your games.">Un launcher con la portada, el logo 3D, la música y el tiempo jugado de cada uno de tus juegos.</p></div><div id="shelf" aria-hidden="true"></div></div></section>
+<section id="screens"><div>
+<div class="step" data-to="0"><h2 data-en="Two screens, your way">Dos pantallas, a tu manera</h2><p data-en="Side by side, stacked or one large: press F9 as you play. Up to four times sharper than on the console.">Juntas, apiladas o una en grande: pulsa F9 mientras juegas. Y hasta cuatro veces más nítidas que en la consola.</p></div>
+<div class="step" data-to="phone"><h2 data-en="Your phone is the touch screen">Tu teléfono es la pantalla táctil</h2><p data-en="Connect an Android phone by cable or Wi-Fi: the game fills your monitor and the lower screen is in your hands.">Conecta un Android por cable o WiFi: el juego llena tu monitor y la pantalla de abajo queda en tus manos.</p></div>
+<div class="step" data-to="home"><h2 data-en="HOME, whenever you like">HOME, cuando quieras</h2><p data-en="Your game waits behind the real HOME Menu, with its themes and applets. Press it again and go on where you were.">Tu juego espera detrás del Menú HOME de verdad, con sus temas y sus applets. Púlsalo otra vez y sigues donde estabas.</p></div>
+</div><div class="stage"><span id="amb"></span><div class="box" id="box" data-l="0"><div id="phone"></div><div class="scr" id="up"></div><div class="scr" id="low"><span id="dot"></span><div id="menu"></div></div></div></div></section>
+<section id="words" aria-label="Nintendo 3DS, Nintendo DS, Game Boy Advance, Virtual Console, StreetPass, amiibo, Luma3DS, homebrew"><div aria-hidden="true"></div><div aria-hidden="true"></div></section>
+<section id="ask"><h2 class="up" data-en="Does your game work?">¿Va tu juego?</h2><form class="up" style="--i:1" action="compatibility.html"><input name="q" type="search" autocomplete="off"><button data-en="Search">Buscar</button></form><p class="up" style="--i:2"><a href="compatibility.html" data-en="See the whole list, over 2,000 games">Ver la lista entera, más de 2.000 juegos</a></p><div class="belt" aria-hidden="true"><div></div></div><div class="belt" aria-hidden="true"><div></div></div></section>
+<section class="wrap" id="how"><h2 class="up" data-en="Three steps and you play">Tres pasos y a jugar</h2><div class="cards">
+<div class="card" style="--n:0;--c:#e60012;--k:#fff"><div><h3 data-en="Bring your console">Trae tu consola</h3><p data-en="The system files of a USA-region 3DS that you own. They stay on your PC.">Los archivos de sistema de una 3DS tuya, de la región de EE. UU. Se quedan en tu PC.</p></div><div class="pic"><div class="duo"><i></i><i></i></div></div></div>
+<div class="card" style="--n:1;--c:#f1f1f4;--k:#14151a"><div><h3 data-en="Open the installer">Abre el instalador</h3><p data-en="It turns them into native programs, made for your processor. If you close it, it goes on where it was.">Los convierte en programas nativos, hechos para tu procesador. Si lo cierras, sigue por donde iba.</p></div><div class="pic"><div class="prep"><div><img alt="" src="https://art.gametdb.com/3ds/coverM/US/AREE.jpg"><img alt="" src="https://art.gametdb.com/3ds/coverM/US/AREE.jpg"></div><b><span data-en="Preparing">Preparando</span><span id="pc">0 %</span></b><u><i></i></u></div></div></div>
+<div class="card" style="--n:2;--c:#24272f;--k:#fff"><div><h3 data-en="Drag your games">Arrastra tus juegos</h3><p data-en="The ones you own, onto the launcher. From then on, one click and you are playing.">Los que sean tuyos, al launcher. Desde entonces, un clic y estás jugando.</p></div><div class="pic fan" id="fan"></div></div>
+</div></section>
+<section class="wrap" id="faq"><div class="t"><h2 class="up" data-en="Questions">Preguntas</h2><p class="up" style="--i:1" data-en="Is yours missing? Ask it on GitHub.">¿Falta la tuya? Hazla en GitHub.</p></div><div><details><summary data-en="Does it come with games?">¿Trae juegos?</summary><div><p data-en="No. No games, no Nintendo files and no keys. You use those of your own console, and they stay on your PC.">No. Ni juegos, ni archivos de Nintendo, ni claves. Usas los de tu propia consola, y se quedan en tu PC.</p></div></details>
+<details><summary data-en="Is it an emulator?">¿Es un emulador?</summary><div><p data-en="Not of the 3DS: its code is turned into native programs for your processor. DS and Game Boy Advance games do run on melonDS and mGBA.">De 3DS, no: su código se convierte en programas nativos para tu procesador. Los juegos de DS y Game Boy Advance sí corren con melonDS y mGBA.</p></div></details>
+<details><summary data-en="What does my PC need?">¿Qué necesita mi PC?</summary><div><p data-en="Windows 10 or 11 (64 bits), a graphics card with Vulkan and 8 GB free while it installs. A processor with AVX2 is recommended.">Windows 10 u 11 (64 bits), una gráfica con Vulkan y 8 GB libres mientras se instala. Va mejor con un procesador con AVX2.</p></div></details>
+<details><summary data-en="Which files do I need?">¿Qué archivos necesito?</summary><div><p data-en="The title folder of the system memory of a USA-region 3DS that you own, your aes_keys.txt if it is encrypted, and FBI.cia, a free program.">La carpeta <code>title</code> de la memoria interna de una 3DS tuya de la región de EE. UU., tu <code>aes_keys.txt</code> si está cifrada, y <code>FBI.cia</code>, un programa libre.</p></div></details>
+<details><summary data-en="How long does it take to install?">¿Cuánto tarda en instalarse?</summary><div><p data-en="On a six-core processor the console is ready in about 4 minutes, and the rest is prepared by itself in the background. Each game is prepared once, the first time.">En un procesador de seis núcleos, la consola está lista en unos 4 minutos y el resto se prepara solo por detrás. Cada juego se prepara una vez, la primera que lo abres.</p></div></details>
+<details><summary data-en="Does every game work?">¿Funcionan todos los juegos?</summary><div><p data-en="Not yet. This is the first version and few have been tested thoroughly. If one fails, tell us on GitHub.">Todavía no. Es la primera versión y pocos se han probado a fondo. Si alguno falla, cuéntanoslo en GitHub.</p></div></details>
+<details><summary data-en="Can I play with a controller?">¿Puedo jugar con mando?</summary><div><p data-en="Yes, and with the keyboard. Every button can be changed, for everything or for one game, and motion works with the controller, the mouse or the phone.">Sí, y también con teclado. Los botones se cambian a tu gusto, para todo o para un solo juego, y el giroscopio funciona con el mando, el ratón o el teléfono.</p></div></details>
+<details><summary data-en="It is slow. What can I do?">Va lento, ¿qué hago?</summary><div><p data-en="Wait until the programs have been prepared. With integrated graphics, set Sharpness to «As on the console» in the launcher's settings, and plug the laptop in.">Espera a que terminen de prepararse los programas. Si tu gráfica es integrada, pon la Nitidez en «Como en la consola» en los ajustes del launcher, y enchufa el portátil.</p></div></details>
+<details><summary data-en="A game can't be installed">Un juego no se instala</summary><div><p data-en="Install Nativ3DS outside OneDrive, in C:\Nativ3DS for example. If install.log says «no seed», your console's seeddb.bin is missing from the keys folder.">Instala Nativ3DS fuera de OneDrive, por ejemplo en <code>C:\Nativ3DS</code>. Si <code>install.log</code> dice «no seed», falta el <code>seeddb.bin</code> de tu consola en la carpeta <code>keys</code>.</p></div></details>
+<details><summary data-en="My game is in another language">Mi juego sale en inglés</summary><div><p data-en="It depends on the version of the game: some copies from one region don't have the languages of another.">El idioma depende de la versión del juego: algunas copias de EE. UU. no traen español aunque la europea sí.</p></div></details>
+<details><summary data-en="Can I play online?">¿Se puede jugar en línea?</summary><div><p data-en="The official 3DS servers have closed. You can play locally between two windows on the same PC.">Los servidores oficiales de 3DS cerraron. Sí puedes jugar en local entre dos ventanas del mismo PC.</p></div></details>
+<details><summary data-en="Windows says it protected my PC">Windows dice que protegió mi PC</summary><div><p data-en="The installer isn't signed. Choose «More info» and then «Run anyway». The checksums of the download are on GitHub.">El instalador no está firmado. Pulsa «Más información» y luego «Ejecutar de todas formas». En GitHub están las sumas para comprobar la descarga.</p></div></details></div></section>
+</main>
+<footer><h2 class="up" data-en="Turn it on again.">Vuelve a encenderla.</h2><a class="get" href="https://github.com/juanfezzz/Nativ3DS/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="d" d="M12 4v11m-5-5 5 5 5-5"/><path d="M4 20h16"/></svg><span data-en="Download for Windows">Descargar para Windows</span></a>
+<div class="links"><a href="compatibility.html" data-en="Compatibility">Compatibilidad</a><a href="https://github.com/juanfezzz/Nativ3DS">GitHub</a><a href="https://github.com/juanfezzz/Nativ3DS#controls" data-en="Controls">Controles</a><a href="https://github.com/juanfezzz/Nativ3DS/issues" data-en="Report a problem">Avisar de un fallo</a><a href="https://github.com/juanfezzz/Nativ3DS/releases" data-en="Versions">Versiones</a></div>
+<p class="small" data-en="Open source, MIT license. An independent project, not affiliated with or endorsed by Nintendo. The covers come from SteamGridDB and GameTDB and the captures from libretro; they belong to their owners. No game is included or offered here.">Código abierto, licencia MIT. Proyecto independiente, sin relación con Nintendo ni respaldo suyo. Las portadas vienen de SteamGridDB y GameTDB y las capturas, de libretro; son de sus dueños. Aquí no se incluye ni se ofrece ningún juego.</p><div id="row" aria-hidden="true"></div></footer>
+<script>
+const $=s=>document.querySelector(s)
+// SteamGridDB's and GameTDB's pictures, loaded from there and kept nowhere in this repository: without these two lists the wall stays plain
+const covers=`73c2aa11e36f2c92f68f08653503370c ab6fe89d793b5a3c4153692779cb0680 40578fbf4c594ee242e5cd224b077c10 f4433305c477ee886705f5dbdfdae40b ec525c7ebe8b2a26d784e7ac5b0e0b81 5f2dd5cfc1b2e31e2178ad1494992544 f7324f15de6309bcb1aa4500044a6ba5 e97f4360f6ecf96cf0b3b580ad4c43eb 7451a2adba8556c1dd74192afb81fb07 37a4035c7e5f8bf6c84348cc768e02c4 655eb6e2c9d89d42fabc57d6086bd4ed 734e63ce9524a5ca8fd722c29649c471 9508b63363edf1a794c281a60569430a 0928662e871ea08c137c00b7d040d622 06efc74fe50e4d03bd048f9da22414c9 61ea3ee65ce5d991d7a6cf437ab7ac5d ac7c433007ac68a863d12dd75b2d13eb 85768d71bedf5466cab6c8738406550c 9c09c2a76881271bb51058cb3e71ce07 cda0f20480ba226bbf6cba0e72c9c18d dfab88825d718e28c3aaf6bde8291db5`.split(' ')
+const boxes='EKJE EK2E ECRE ECLE BNDE BNEE A2AE AFEE AJJE BZLE EA3E AREE AMKE AKDE AT3E ANRE A9AE BCAE BTRE BSEE BFGE BXXE BQ8E CAFE AMXE AQ2E AKKE AL6E AG5E AYME AYNE AJ3E AYWE BRCE A98E ABRE ASNE AKHE BZPE BAGE EDHE ADQE ADCE BZHE AJNE ATHE BE4E'.split(' ')
+const $$=s=>[...document.querySelectorAll(s)],still=matchMedia('(prefers-reduced-motion:reduce)').matches
+const poster=n=>`https://cdn2.steamgriddb.com/thumb/${covers[n%covers.length]}.jpg`,boxed=(n,k='M')=>`https://art.gametdb.com/3ds/cover${k}/US/${boxes[n%boxes.length]}.jpg`
+const pic=(u,x='')=>`<img alt="" decoding="async" ${x} src="${u}">`
+// the wall: posters and boxes by turns, never the same one near itself
+let np=0,nb=0
+$('#tilt').innerHTML=Array.from({length:13},(_,c)=>{const some=Array.from({length:6},(_,r)=>(r+c)%2?`<div class="b">${pic(boxed(nb++))}</div>`:`<div>${pic(poster(np++))}</div>`).join('');return`<div class="col" style="--t:${52+c*7%23}s">${some+some}</div>`}).join('')
+const shown=[12,9,0,16,14,7,20,33,27,3,37,46,28,23]
+$('#shelf').innerHTML=shown.map(n=>`<div class="case">${pic(boxed(n,'HQ'),'loading="lazy"')}</div>`).join('')
+$('#fan').innerHTML=[2,6,0,7,12].map((n,i)=>pic(poster(n),`style="--n:${i}"`)).join('')
+$$('.belt div').forEach((e,k)=>{const s=Array.from({length:16},(_,i)=>pic(boxed(i+k*23),'loading="lazy"')).join('');e.innerHTML=s+s})
+$('#row').innerHTML=Array.from({length:11},(_,i)=>pic(boxed(i*4+1),`style="--n:${i}"`)).join('')
+$$('img').forEach(i=>{const on=()=>i.classList.add('in');i.complete&&i.naturalWidth?on():i.addEventListener('load',on);if(i.src.startsWith('http')&&!i.src.includes('github'))i.onerror=()=>i.remove()})
+// the pointer: the wall, the screens and the row at the end lean towards it
+let px=innerWidth/2
+addEventListener('pointermove',e=>{px=e.clientX;const s=document.documentElement.style;s.setProperty('--mx',(e.clientX/innerWidth*2-1).toFixed(3));s.setProperty('--my',(e.clientY/innerHeight*2-1).toFixed(3));if(footSeen)lift()})
+const row=[...$('#row').children];let footSeen=false
+const lift=()=>row.forEach(i=>{const r=i.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-px);i.style.setProperty('--l',-Math.max(0,1-d/260)*54+'px')})
+new IntersectionObserver(e=>$$('.col').forEach(c=>c.style.animationPlayState=e[0].isIntersecting?'running':'paused')).observe($('#top'))
+const seen=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('in')),{threshold:.35});$$('.up,.card').forEach(e=>seen.observe(e));$$('#faq details').forEach((d,i)=>{d.classList.add('up');d.style.setProperty('--i',i%4);seen.observe(d)})
+// the screens: real captures of both, from libretro's public collection (upper half and touch screen in one picture)
+const snaps=['Mario Kart 7 (USA)','Super Mario 3D Land (USA) (En,Fr,Es)','Legend of Zelda, The - A Link Between Worlds (USA) (En,Fr,Es)','Pokemon Sun (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)','Kirby - Planet Robobot (USA)','Animal Crossing - New Leaf (USA)','Metroid - Samus Returns (USA) (En,Fr,Es)','Yo-Kai Watch (USA)','Legend of Zelda, The - Ocarina of Time 3D (USA) (En,Fr,Es)','Kirby - Triple Deluxe (USA) (En,Fr,Es)'].map(n=>'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Snaps/'+encodeURIComponent(n).replace(/[()]/g,c=>'%'+c.charCodeAt(0).toString(16))+'.png')
+const own={phone:8,home:9},box=$('#box');let layout=0,game=0,to='0',near=false
+$('#menu').innerHTML=Array.from({length:12},(_,n)=>`<i style="--n:${n}">${pic(poster(n+3),'loading="lazy"')}</i>`).join('')
+function place(){if(!near)return;box.dataset.l=to=='0'?layout:to;const n=own[to]??game;['#up','#low'].forEach(s=>[...$(s).querySelectorAll(':scope>b')].forEach((e,i)=>e.classList.toggle('in',i==n)));[...$('#amb').children].forEach((e,i)=>e.classList.toggle('on',i==n))}
+new IntersectionObserver((e,o)=>{if(!e[0].isIntersecting)return;o.disconnect();near=true;const all=snaps.map(u=>`<b style="background-image:url('${u}')"></b>`).join('');$('#up').innerHTML=all;$('#low').insertAdjacentHTML('afterbegin',all);$('#amb').innerHTML=snaps.map(u=>pic(u)).join('');box.offsetWidth;place()},{rootMargin:'150% 0px'}).observe($('#screens'))
+const turn=()=>{layout=(layout+1)%4;if(layout%2==0)game=(game+1)%own.phone;place()}
+const steps=new IntersectionObserver(es=>es.forEach(e=>{e.target.classList.toggle('on',e.isIntersecting);if(e.isIntersecting){to=e.target.dataset.to;place()}}),{rootMargin:'-49% 0px -49% 0px'});$$('.step').forEach(s=>steps.observe(s))
+if(!still)setInterval(()=>{if(to=='0'&&!document.hidden)turn()},2400)
+addEventListener('keydown',e=>{if(e.key=='F9'){e.preventDefault();turn()}})
+const caption=()=>{$('#tune span').textContent=en?'Music':'Música';$('#tune').setAttribute('aria-label',en?'Music':'Música')}
+const lines=$$('#words div');lines[0].innerHTML='<span>Nintendo 3DS</span><span>Game Boy Advance</span><span>StreetPass</span><span>homebrew</span>'.repeat(2);lines[1].innerHTML='<span>Nintendo DS</span><span>Virtual Console</span><span>amiibo</span><span>Luma3DS</span>'.repeat(2)
+// the page's music: only if there is a site/music.mp3 beside it
+const song=new Audio();song.loop=true;song.volume=.45
+fetch('site/music.mp3',{method:'HEAD'}).then(r=>{if(r.ok){song.src='site/music.mp3';$('#tune').hidden=false}}).catch(()=>{})
+function music(on){on?song.play().catch(()=>{}):song.pause()}
+song.onplay=song.onpause=()=>$('#tune').setAttribute('aria-pressed',!song.paused)
+$('#tune').onclick=()=>music(song.paused)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)music(false)})
+// what goes with the scroll
+const lib=$('#library'),shelf=$('#shelf'),cases=[...shelf.children],cards=$$('.card'),foot=$('footer'),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));let glow=-1
+function scrolled(){const y=scrollY,h=innerHeight,w=innerWidth,b=$('#bar');b.classList.toggle('on',y>h*.55);b.style.setProperty('--p',y/(document.documentElement.scrollHeight-h))
+ const r=lib.getBoundingClientRect();if(r.bottom>0&&r.top<h){const p=clamp(-r.top/(r.height-h)),shift=p*(shelf.scrollWidth-w);shelf.style.transform=`translateX(${-shift}px)`;let best=0,near=1e9
+  cases.forEach((c,i)=>{const d=(c.offsetLeft+c.offsetWidth/2-shift-w/2)/w,a=Math.abs(d);if(a<near)near=a,best=i;c.style.transform=`perspective(1500px) translateZ(${-Math.min(a,1)*260}px) rotateY(${clamp(-d*95,-52,52)}deg)`})
+  if(best!=glow)glow=best,$('.glow').style.backgroundImage=`url(${boxed(shown[best])})`}
+ const q=(h-$('#words').getBoundingClientRect().top)/(h*2);if(q>-.1&&q<1.2){lines[0].style.transform=`translateX(${-q*w*.7}px)`;lines[1].style.transform=`translateX(${(q-1)*w*.7}px)`}
+ cards.forEach((c,i)=>{const n=cards[i+1];if(n)c.style.setProperty('--s',1-.06*clamp(1-(n.getBoundingClientRect().top-c.offsetHeight*.25-90)/(h*.6)))})
+ const v=clamp((h*.8-cards[1].getBoundingClientRect().top)/(h*.65));cards[1].style.setProperty('--v',v);$('#pc').textContent=Math.round(v*100)+' %'
+ const f=foot.getBoundingClientRect();footSeen=f.top<h;if(footSeen)$('#row').style.setProperty('--y',still?1:clamp((h-f.top)/f.height*1.6-.6))
+ let now='';for(const id of['library','screens','how','faq'])if($('#'+id).getBoundingClientRect().top<h*.5)now=id;$$('#bar nav a').forEach(a=>a.classList.toggle('now',a.hash=='#'+now&&!!now))}
+addEventListener('scroll',scrolled,{passive:true});addEventListener('resize',scrolled)
+// a mouse's wheel and the links slide; trackpads, fingers and keys already do
+let goal=null;const glide=()=>{if(goal===null)return;const d=goal-scrollY;if(Math.abs(d)<1.5){scrollTo(0,goal);goal=null;return}scrollTo(0,scrollY+(Math.abs(d*.11)<1?Math.sign(d):d*.11));requestAnimationFrame(glide)}
+const slide=y=>{const run=goal===null;goal=clamp(y,0,document.documentElement.scrollHeight-innerHeight);if(still){scrollTo(0,goal);goal=null}else if(run)requestAnimationFrame(glide)}
+addEventListener('wheel',e=>{if(still||e.ctrlKey||e.shiftKey||e.deltaMode||Math.abs(e.deltaY)<90||e.deltaX){goal=null;return}e.preventDefault();slide((goal??scrollY)+e.deltaY)},{passive:false})
+;['pointerdown','keydown','touchstart'].forEach(k=>addEventListener(k,()=>goal=null,{passive:true}))
+$$('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();history.replaceState(null,'',a.hash);const x=$(a.hash);slide(x.getBoundingClientRect().top+scrollY-(a.hash=='#how'||a.hash=='#faq'?-40:0))})
+// the questions open and close smoothly
+$$('#faq details').forEach(d=>{const s=d.firstElementChild,b=s.nextElementSibling;s.onclick=e=>{e.preventDefault();if(d.classList.contains('open')){b.style.height=b.scrollHeight+'px';b.offsetHeight;b.style.height=0;d.classList.remove('open');setTimeout(()=>{if(!d.classList.contains('open'))d.open=false},500)}else{d.open=true;d.classList.add('open');b.style.height=b.scrollHeight+'px';setTimeout(()=>{if(d.classList.contains('open'))b.style.height='auto'},520)}}})
+let en=!(navigator.language||'es').startsWith('es'),release=''
+const words=[...document.querySelectorAll('[data-en]')].map(e=>[e,e.innerHTML,e.dataset.en])
+function speak(){document.documentElement.lang=en?'en':'es';document.title=en?'Nativ3DS: your 3DS, alive on your PC':'Nativ3DS: tu 3DS, viva en tu PC';words.forEach(([e,a,b])=>{if(en)e.textContent=b;else e.innerHTML=a});$('#lang').textContent=en?'Español':'English';caption();const q=$('#ask input');q.placeholder=en?'Pokémon, Zelda, Mario Kart…':'Pokémon, Zelda, Mario Kart…';q.setAttribute('aria-label',en?'Name of the game':'Nombre del juego');if(release)$('#ver').textContent=release+(en?', free, for Windows 10 and 11':', gratis, para Windows 10 y 11')}
+$('#lang').onclick=()=>{en=!en;speak()};speak();scrolled()
+fetch('https://api.github.com/repos/juanfezzz/Nativ3DS/releases/latest').then(r=>r.ok?r.json():0).then(r=>{const f=r&&r.assets.find(a=>a.name.endsWith('.exe'));if(f){$$('.get').forEach(a=>a.href=f.browser_download_url);release=`${en?'Version':'Versión'} ${r.tag_name.replace('v','')}, ${Math.round(f.size/1e6)} MB`;speak()}}).catch(()=>{})
+</script>
+</body></html>
