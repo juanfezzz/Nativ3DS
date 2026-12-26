@@ -213,6 +213,8 @@ def small_things(keys):
         python('home_menu/make_font.py', font, DIST / 'home-menu-font.bcfnt')
     if not (DIST / 'preparing-dialog/screens.txt').exists(): # the menu's dialog, for the notice while a program is prepared
         python('home_menu/installer/looks.py', '--dialog', dumps / 'home_menu/romfs', '--font', DIST / 'home-menu-font.bcfnt', '--out', DIST / 'preparing-dialog')
+    if not (DIST / 'launcher/screens.txt').exists(): # the launcher's pieces
+        python('home_menu/installer/looks.py', '--launcher', dumps / 'home_menu/romfs', dumps / 'system_apps/0004001000021000/romfs', '--font', DIST / 'home-menu-font.bcfnt', '--out', DIST / 'launcher')
     # neither stops the console: without them, a plain dialog, and stereo
     for made, command in (
             (DIST / 'dsp-surround.bin', [KIT / 'bin/SurroundFilter.exe', dumps / 'home_menu/exefs/code.bin', DIST / 'dsp-surround.bin']),

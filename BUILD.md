@@ -93,8 +93,8 @@ powershell -ExecutionPolicy Bypass -File home_menu/installer/make_installer.ps1
 
 It makes, in `build/nativ3ds`, with the version in `VERSION`:
 
-- `Nativ3DS-Installer-v0.9.0-win64.exe`: one file with the compiled runtime, the compiler and the scripts. It holds nothing made from the dumps: `make_kit.py` refuses it otherwise.
-- `Nativ3DS-TouchScreen-v0.9.0-android.apk`: the phone's app, which `phone/build.ps1` makes first.
+- `Nativ3DS-Installer-v1.0.0-win64.exe`: one file with the compiled runtime, the compiler and the scripts. It holds nothing made from the dumps: `make_kit.py` refuses it otherwise.
+- `Nativ3DS-TouchScreen-v1.0.0-android.apk`: the phone's app, which `phone/build.ps1` makes first.
 - `SHA256SUMS.txt`: to check both.
 
 `tools/export_source.py <folder>` copies the source to publish, and refuses anything personal.

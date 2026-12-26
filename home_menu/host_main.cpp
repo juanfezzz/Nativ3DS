@@ -15,17 +15,20 @@
 #include "steps.h"
 #include "lcd_readback.h"
 #include "screen_capture.h"
+#include "app_id.h"
 #include "log_file.h"
 #include "screenshot.h"
 #include "room_server.h"
 #include "split_view.h"
 #include "title_identity.h"
 #include "discord_presence.h"
+#include "launch_splash.h"
 #include "amiibo_picker.h"
 #include "phone_screen.h"
 #include "phone_panel.h"
 #include "rosalina.h"
 #include "luma_config.h"
+#include "port_settings.h"
 #include "preparing_popup.h"
 
 #define SDL_TRACK_IMPLEMENTATION // its names here, not its wrappers: the host tracks nothing
@@ -349,6 +352,7 @@ void unload(Module &m) {
 // ---- the picture between two modules ----
 
 SDL_Texture *held = nullptr;
+bool splash = false; // what is held is the launcher's picture (--splash): it stays until the game has one of its own
 
 // HOME_SWITCH_SHOTS=<prefix>:<every>:<count>: what the window shows after each change of module
 // (<prefix><switch>-<n>.bmp), to look at the transitions
@@ -426,23 +430,36 @@ void hold_picture(bool wait = false) { // wait: a module may draw only its next 
         return;
     }
     if (held) SDL_DestroyTexture(held);
-    held = t;
+    held = t, splash = false;
     switch_count++, switch_frame = 0;
     held_since = SDL_GetTicks();
     reveal_at = 0;
 }
 
+
+
+// the launcher's picture, as large as the window
+bool open_splash(const std::filesystem::path &file) {
+    SDL_Surface *s = SDL_LoadBMP(utf8(file).c_str());
+    SDL_Texture *t = s ? SDL_CreateTextureFromSurface(renderer, s) : nullptr;
+    SDL_DestroySurface(s);
+    if (!t) return log("host: no picture from the launcher: %s", SDL_GetError()), false;
+    SDL_SetTextureBlendMode(t, SDL_BLENDMODE_NONE), SDL_SetTextureScaleMode(t, SDL_SCALEMODE_LINEAR);
+    held = t, held_since = SDL_GetTicks(), reveal_at = 0, switch_frame = 0;
+    return true;
+}
 void show_held() {
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     if (held) SDL_RenderTexture(renderer, held, nullptr, nullptr);
+    if (int w, h; splash && SDL_GetCurrentRenderOutputSize(renderer, &w, &h)) launch_splash::light(renderer, float(w), float(h), 1);
     SDL_RenderPresent(renderer);
 }
 
 // The next module starts black (it loads, and the LCDs are off until it draws): the last picture of
 // the one before stays until the new one shows something, then fades into it, as the console goes
 // from an applet back to the HOME Menu without a black screen in between
-constexpr uint64_t REVEAL_MS = 250, BLACK_LIMIT_MS = 5000;
+constexpr uint64_t REVEAL_MS = 250, BLACK_LIMIT_MS = 5000, SPLASH_REVEAL_MS = 600, SPLASH_LIMIT_MS = 15000;
 SDL_Texture *incoming = nullptr; // the new module's picture, while the held one is still in front
 
 bool mostly_black(SDL_Texture *t) {
@@ -509,8 +526,13 @@ bool reveal_frame() {
     const bool drawn = running.load()->frame();
     SDL_SetRenderTarget(renderer, nullptr);
     const uint64_t now = SDL_GetTicks();
-    if (drawn && !reveal_at && (now - held_since >= BLACK_LIMIT_MS || !mostly_black(incoming))) reveal_at = now;
-    const float shown = reveal_at ? std::min(1.0f, float(now - reveal_at) / float(REVEAL_MS)) : 0.0f;
+    static uint64_t looked = 0;
+    if (drawn && !reveal_at && (!splash || now - looked >= 80)) {
+        looked = now;
+        if (now - held_since >= (splash ? SPLASH_LIMIT_MS : BLACK_LIMIT_MS) || !mostly_black(incoming)) reveal_at = now;
+    }
+    float shown = reveal_at ? std::min(1.0f, float(now - reveal_at) / float(splash ? SPLASH_REVEAL_MS : REVEAL_MS)) : 0.0f;
+    if (splash) shown = shown * shown * (3 - 2 * shown);
     rosalina::filter_begin(renderer);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
@@ -518,13 +540,14 @@ bool reveal_frame() {
     SDL_SetTextureAlphaModFloat(held, 1.0f - shown);
     SDL_SetTextureBlendMode(held, SDL_BLENDMODE_BLEND);
     SDL_RenderTexture(renderer, held, nullptr, nullptr);
+    if (splash) launch_splash::light(renderer, float(w), float(h), 1.0f - shown);
     rosalina::filter_end(renderer, false);
     dim_window();
     switch_shot();
     SDL_RenderPresent(renderer);
     if (shown < 1.0f) return false;
     SDL_DestroyTexture(held), held = nullptr;
-    reveal_at = 0;
+    reveal_at = 0, splash = false;
     return true;
 }
 
@@ -600,6 +623,9 @@ void show_program(const struct Program *app, bool suspended = false);
 // A DS game: the console restarts to run one, and starts the HOME Menu again when it ends. The menu that
 // opened it only waits for that: it has faded to black and answers nothing else, so it is loaded again. A DS
 // game is never suspended: HOME asks, in the game's own module, whether to close it (ds/home_dialog.h)
+// --launch <title>: it is opened without the menu being seen, and closing it closes everything. The menu is there, standing
+// still since it began; HOME starts it again over the title, as after the manual. 0: not so, or no longer
+uint64_t direct_title = 0, manual_title = 0;
 bool menu_awaits_restart = false;
 // (a Game Boy Advance game is the same: AGB_FIRM)
 bool on_old_hardware(const Program &p) { return ds_titles::is_ds(p.title) || std::strcmp(p.module, "titles/GBAGame.dll") == 0; }
@@ -612,6 +638,10 @@ void close_application() {
     log("host: closing %s", application_module.program ? application_module.program->module : "the application");
     history(playing, play_history::ENDED);
     unload(application_module);
+    if (direct_title) {
+        log("host: the title opened by itself has closed");
+        leave(0);
+    }
     if (unseen) SDL_DestroyTexture(unseen), unseen = nullptr;
     suspended = suspending = false;
     menu_saved = false;
@@ -672,14 +702,7 @@ const char *application_title(const Program *p) {
 
 // the logo in the program's resources (Nativ3DS.rc), at the sizes Windows asks for
 void show_logo() {
-    HWND hwnd = HWND(SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
-    if (!hwnd) return;
-    static HICON big = HICON(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON,
-                                        GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0));
-    static HICON small = HICON(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON,
-                                          GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0));
-    if (big) SendMessageW(hwnd, WM_SETICON, ICON_BIG, LPARAM(big));
-    if (small) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, LPARAM(small));
+    app_id::icon(HWND(SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr)));
 }
 
 // Nativ3DS' own Discord application, for everybody (the number is public: it is how Discord names one). With
@@ -708,7 +731,7 @@ std::string discord_application() { return own_discord() ? user_setting("discord
 std::string discord_logo() {
     static const std::string name = [] {
         std::string n = user_setting("discord_logo");
-        return !n.empty() ? n : !own_discord() && discord_has("nativ3ds") ? std::string("nativ3ds") : std::string("3ds");
+        return !n.empty() ? n : std::string(discord_presence::LOGO);
     }();
     return name;
 }
@@ -1051,6 +1074,8 @@ void save_screenshot(screenshot::Screens which, const std::vector<uint8_t> &top,
         return;
     }
     log("host: screenshot %s", file.filename().string().c_str());
+    if (application_module.program) // for the launcher: which game it is of
+        std::ofstream(data_directory() / "screenshots.txt", std::ios::app) << file.filename().string() << "|" << native_build::hex(application_module.program->title) << "\n";
     flash_at = SDL_GetTicks();
 }
 
@@ -1112,12 +1137,22 @@ void suspend_application() {
     home_asked_at = 0;
     suspended_at = SDL_GetTicks();
     log("host: HOME: the application stands still, the menu wakes up over it");
+    const bool unseen_menu = std::exchange(direct_title, 0) != 0;
+    if (unseen_menu) hold_picture();
     application_module.api->pause(true);
     game_renderer.save();
     menu_renderer.restore();
     show_program(application_module.program, true);
     suspended = true;
     active = &system_module;
+    if (unseen_menu) { // it begins now, and is told what stands still under it
+        unload(system_module);
+        // as if it came back from the manual: starting from nobody, it takes the title for a card's that has been pulled out
+        SDL_SetNumberProperty(SDL_GetGlobalProperties(), "home.started_by", 0x115);
+        if (!load(system_module, *find_program(APP_HOME_MENU), {})) fail("The HOME Menu could not be started.");
+        system_module.api->capture(capture_top.data(), capture_bottom.data());
+        return;
+    }
     running = system_module.api;
     system_module.api->capture(capture_top.data(), capture_bottom.data());
     system_module.api->pause(false);
@@ -1341,7 +1376,7 @@ void update_program() {
         title = homebrew(title);
         started_at = SDL_GetTicks();
         SDL_SetStringProperty(SDL_GetGlobalProperties(), "home.deliver_arg", ""); // from the menu: nobody tells it anything
-        woken = false;
+        woken = direct_title != 0; // no menu logo to wait for
         if ((title_module = module_for(title))) {
             log("host: %08x%08x runs in this window (%s)", uint32_t(title >> 32), uint32_t(title), title_module->module);
             history(title, play_history::STARTED);
@@ -1357,14 +1392,15 @@ void update_program() {
                 menu_renderer.save();
                 menu_saved = true;
                 await_title(title, true);
-                awaited_from_menu = true;
+                awaited_from_menu = !direct_title;
                 std::lock_guard lk(request_lock);
                 if (!requested_title) requested_title = title, requested_program = "jump-start:";
                 return;
             }
             log("host: %08x%08x has no native program yet (titles/%016llx.dll), %s: back to the menu",
                 uint32_t(title >> 32), uint32_t(title), (unsigned long long)title, why.c_str());
-            program_closed(); // back to the menu, as if it had closed at once
+            if (std::exchange(direct_title, 0)) system_module.api->pause(false);
+            else program_closed(); // back to the menu, as if it had closed at once
         }
     }
     for (const ApplicationRequest r : requests) {
@@ -1522,6 +1558,7 @@ void test_library() {
     done = true;
     static std::vector<uint8_t> zeros;
     zeros.assign(size, 0);
+    if (app == 0x402 && size >= 0x104) std::fill(zeros.begin() + 0x94, zeros.begin() + 0xFE, uint8_t(1)), zeros[0x90] = 9; // the Mii selector: any of them, and it starts at the tenth
     LibraryApplet start{};
     start.app = app, start.caller = APP_HOME_MENU;
     start.parameter = zeros.data(), start.parameter_size = zeros.size();
@@ -1631,23 +1668,9 @@ void write_line(const std::filesystem::path &file, const std::string &key, const
 // The general ones are lines of settings.ini; a game's own are the same lines in per-game/<id>.ini, which only has those that
 // were changed for it. The programs read what is in force from the properties, and the buttons from both files.
 
-struct Choice {
-    const char *key, *line, *property; // as settings_port.cpp calls it; in the files; for the programs
-    std::vector<int> values;
-    int first; // which of them, with no line
-};
-std::vector<Choice> choices{
-    {"layout", "layout", "home.layout", {0, 1, 2, 3, 4}, 0}, // split_view.h
-    {"swap", "swap", "home.swap", {0, 1}, 0},
-    {"back", "backdrop", "home.backdrop", {0, 1, 2, 3, 4, 5}, 0},
-    {"filter", "picture_filter", "home.filter", {0, 1, 2, 3}, 0},
-    {"stereo", "stereo_mode", "home.stereo", {0, 1, 2}, 0}, // prepare_runtime.py: stereo_mode
-    {"res", "internal_scale", "home.scale", {0, 1, 2, 3, 4}, 0}, // from the next program on
-    {"zone", "stick_zone", "home.stick_zone", {1500, 3500, 6000, 9000, 13000}, 2},
-    {"gyro", "gyro_sensitivity", "home.gyro_sensitivity", {50, 75, 100, 150, 200}, 2},
-    {"shake", "vibration", "home.vibration", {0, 1}, 0},
-};
-const std::vector<std::string> MOTIONS{"auto", "gamepad", "mouse", "phone", "off"};
+using port_settings::Choice;
+std::vector<Choice> &choices = port_settings::choices;
+const std::vector<std::string> &MOTIONS = port_settings::MOTIONS;
 uint64_t in_force = 0; // whose settings these are: the program's in front, 0: the general ones
 
 std::filesystem::path game_settings(uint64_t title) { return settings_file().parent_path() / "per-game" / (native_build::hex(title) + ".ini"); }
@@ -2353,7 +2376,7 @@ void send_to_phone() {
     if (capture_texture(screen, rgba, 320)) phone::submit(rgba.data(), 320, CAPTURE_HEIGHT);
 }
 
-void open_window() {
+void open_window(bool whole_screen, const std::filesystem::path &picture) {
     // SDL's internal checks go to the log instead of stopping everything with a dialog: the renderer
     // trips one for a frame whenever the window is resized under it
     SDL_SetAssertionHandler(
@@ -2374,7 +2397,7 @@ void open_window() {
     SDL_Rect usable;
     if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable))
         width = std::max(640, int(std::min(float(usable.w), float(usable.h) * 16 / 9) * 0.85f));
-    window = SDL_CreateWindow("Nativ3DS", width, width * 9 / 16, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    window = SDL_CreateWindow("Nativ3DS", width, width * 9 / 16, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (std::getenv("HOME_HIDDEN") || !picture.empty() ? SDL_WINDOW_HIDDEN : 0) | (whole_screen && !picture.empty() ? SDL_WINDOW_FULLSCREEN : 0)); // hidden: the launcher has the console draw the Mii
     if (!window) fail(SDL_GetError());
     show_logo();
     // Discord: discord_client_id= in userdata/settings.ini (discord=0 turns it off)
@@ -2402,6 +2425,14 @@ void open_window() {
     }
     if (!renderer && !(renderer = SDL_CreateRenderer(window, nullptr))) fail(SDL_GetError());
     SDL_SetRenderVSync(renderer, 1);
+    if (!picture.empty()) { // over the launcher's window, with the same picture
+        splash = open_splash(picture);
+        launch_splash::no_animation(window);
+        if (splash) show_held();
+        if (!std::getenv("HOME_HIDDEN")) SDL_ShowWindow(window), SDL_RaiseWindow(window);
+        for (int i = 0; splash && i < 3; i++) SDL_PumpEvents(), show_held();
+        if (const HANDLE e = OpenEventW(EVENT_MODIFY_STATE, FALSE, launch_splash::SHOWN)) SetEvent(e), CloseHandle(e);
+    }
     if (device) home::open_pool(renderer, device);
 }
 
@@ -2571,11 +2602,31 @@ int wmain(int argc, wchar_t **argv) {
     SetUnhandledExceptionFilter(report_exception);
     // Ctrl+C and the like would end the process through exit(), and so through the module's destructors
     SetConsoleCtrlHandler([](DWORD) -> BOOL { leave(0); }, TRUE);
-    if (argc > 1) menu_image = argv[1];
+    bool pending = false, only_home = false; // the setup: it was to be done; it only waits for HOME now
+    bool whole_screen = false, only_setup = false; // --setup: it ends once the first-time setup is done (the launcher opens then)
+    if (argc < 2 && !std::getenv("HOME_DATA_DIR")) { // opened by itself: the whole screen, unless the launcher's settings say a window
+        std::ifstream in(data_directory() / "launcher.ini");
+        whole_screen = true;
+        for (std::string l; std::getline(in, l);) if (l.starts_with("play_full=0")) whole_screen = false;
+    }
+    std::filesystem::path launch_picture;
+    for (int i = 1; i < argc; i++) {
+        if (!std::wcscmp(argv[i], L"--launch") && i + 1 < argc) direct_title = std::wcstoull(argv[++i], nullptr, 16);
+        else if (!std::wcscmp(argv[i], L"--manual") && i + 1 < argc) manual_title = std::wcstoull(argv[++i], nullptr, 16);
+        else if (!std::wcscmp(argv[i], L"--splash") && i + 1 < argc) launch_picture = argv[++i];
+        else if (!std::wcscmp(argv[i], L"--fullscreen")) whole_screen = true;
+        else if (!std::wcscmp(argv[i], L"--setup")) only_setup = true;
+        else if (argv[i][0] != L'-') menu_image = argv[i];
+    }
+    {
+        wchar_t id[17];
+        std::swprintf(id, 17, L"%016llx", static_cast<unsigned long long>(direct_title));
+        app_id::of_this(direct_title ? app_id::game(id) : app_id::MENU);
+    }
     const Program &menu = *find_program(APP_HOME_MENU);
     if (std::error_code ec; !std::filesystem::is_regular_file(image_of(menu), ec))
         fail("home-menu.cxi not found next to the program");
-    open_window();
+    open_window(whole_screen, launch_picture);
     if (native_build::start_rest()) log("host: the programs left for later go on being prepared (kit/pending.txt)");
     {
         const char *data = std::getenv("HOME_DATA_DIR");
@@ -2609,7 +2660,20 @@ int wmain(int argc, wchar_t **argv) {
         }).detach();
     }
     uint64_t next_close = 0;
-    if (!load(system_module, menu, {})) fail("HomeMenuCore.dll could not be started.");
+    if (manual_title) { // only its manual: as the HOME Menu opens it (StartSystemApplet)
+        std::vector<uint8_t> given{0x81, 0, 0, 0, 0xC0, 0xB4, 0x01, 0x08, 0, 0, 0, 0, 0, 0, 0, 0, uint8_t(manual_title >> 32 == 0x00040010 ? 0 : 1), 0, 0, 0, 0, 0, 0, 0};
+        std::memcpy(&given[8], &manual_title, 8);
+        log("host: only the manual of %016llx", (unsigned long long)manual_title);
+        if (!load(system_module, *find_program(0x115), given)) fail("The manual could not be opened.");
+    } else if (!load(system_module, menu, {})) fail("HomeMenuCore.dll could not be started.");
+    if (whole_screen && launch_picture.empty()) SDL_SetWindowFullscreen(window, true);
+    if (direct_title) {
+        log("host: %016llx is opened by itself", (unsigned long long)direct_title);
+        system_module.api->pause(true);
+        menu_renderer.save(), menu_saved = true;
+        std::lock_guard lk(request_lock);
+        requested_title = direct_title, requested_program.clear();
+    }
     bool picture = false; // the running module has shown something
     for (;;) {
         SDL_Event e;
@@ -2629,6 +2693,14 @@ int wmain(int argc, wchar_t **argv) {
                 menu_awaits_restart = true;
                 close_application();
             }
+        }
+        if (only_setup) { // the setup was to be done, it is, and the HOME Menu has been back for a moment
+            static uint64_t back = 0;
+            const bool now = SDL_GetBooleanProperty(SDL_GetGlobalProperties(), "home.first_setup", false);
+            pending |= now, only_home = pending && !now && active == &application_module;
+            if (!pending || now || active != &system_module || application_module.api) back = 0;
+            else if (!back) back = SDL_GetTicks();
+            else if (SDL_GetTicks() - back > 2500 && !powering_off) log("host: the first-time setup is done, the launcher goes on"), powering_off = true;
         }
         if ((run_over || powering_off) && !luma_under && !closing_at && SDL_GetTicks() >= next_close) close_window(), next_close = SDL_GetTicks() + 1000;
         if (phone::update()) { // the phone's HOME button: the key
@@ -2651,6 +2723,9 @@ int wmain(int argc, wchar_t **argv) {
         }
         if (mouse_turning && (active != &application_module || luma_menu.open || library_module.api || !(SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_RMASK))) turn_with_mouse(false);
         while (SDL_PollEvent(&e)) {
+            // «Press HOME»: on a PC, whatever is pressed is taken for it
+            if (only_home && (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode != SDL_SCANCODE_F11 && !(e.key.mod & SDL_KMOD_ALT))))
+                e = {}, e.type = SDL_EVENT_KEY_DOWN, e.key.scancode = SDL_SCANCODE_HOME, e.key.down = true;
             if (e.type == SDL_EVENT_MOUSE_MOTION && mouse_turning) mouse_turn[0] += e.motion.xrel, mouse_turn[1] += e.motion.yrel;
             if (e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_GAMEPAD_REMOVED) keep_gamepad(e);
             if (phone_key(e)) continue;
@@ -2776,7 +2851,9 @@ int wmain(int argc, wchar_t **argv) {
                 suspending = true;
             }
         }
-        if (held && active != &application_module && !suspending) {
+        if (splash && held && active != &application_module && !manual_title && direct_title) {
+            show_held(); // the menu under it isn't to be seen
+        } else if (held && (splash || active != &application_module) && !suspending) {
             if (reveal_frame()) picture = true;
         } else if (rosalina::filter_begin(renderer); timed_frame()) {
             const bool suspend = suspending && active == &application_module;
@@ -2843,7 +2920,7 @@ int wmain(int argc, wchar_t **argv) {
             std::lock_guard lk(request_lock);
             applet = next_app != 0;
         }
-        if (closing_at || (system_module.program->app == APP_HOME_MENU && !applet)) break;
+        if (closing_at || manual_title || (system_module.program->app == APP_HOME_MENU && !applet)) break;
         next_module();
         picture = false;
     }

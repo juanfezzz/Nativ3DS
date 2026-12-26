@@ -66,7 +66,7 @@ def tools():
 
 def sources():
     git = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', 'home_menu', 'src', 'tools', 'scripts', 'CMakeLists.txt'], cwd=ROOT, capture_output=True, text=True, check=True)
-    left_out = re.compile(r'home_menu/android/|home_menu/test_|home_menu/third_party/enet/[^/]*\.c$|home_menu/installer/(?!prepare_console|looks)|'
+    left_out = re.compile(r'home_menu/android/|home_menu/launcher/|home_menu/test_|home_menu/third_party/enet/[^/]*\.c$|home_menu/installer/(?!prepare_console|looks)|'
                           r'home_menu/build\.ps1|\.ico$|scripts/prepare_|tools/(export_source|amiibo_list|check_lfcs|service_survey|discord_icons|guest_sync|module_runtime)|'
                           r'home_menu/(prepare_|pica_|more_services|tall_screen|fast_shaders|vertex_batches|runtime_files)')
     for name in git.stdout.splitlines():
@@ -88,6 +88,7 @@ def sources():
 
 def program():
     copy(BUILT / 'Nativ3DS.exe', 'Nativ3DS.exe')
+    copy(ROOT / 'build/launcher/Nativ3DS Launcher.exe', 'Nativ3DS Launcher.exe')
     for name in ('HomeFriends.dll', 'InstallCia.exe'):
         copy(BUILT / name, name)
     copy('build/upstream/SDL3-3.4.0/lib/x64/SDL3.dll', 'SDL3.dll')
@@ -114,6 +115,8 @@ def program():
     copy('build/p/cmake/doc/cmake/Copyright.txt', 'licenses/CMake.txt')
     copy('build/p/mgba/LICENSE', 'licenses/mGBA.txt')
     copy('home_menu/third_party/enet/LICENSE', 'licenses/ENet.txt')
+    copy('home_menu/launcher/fonts/OFL.txt', 'licenses/PlusJakartaSans.txt')
+    copy('home_menu/launcher/fonts/Phosphor-LICENSE.txt', 'licenses/Phosphor.txt')
     copy('build/p/python/LICENSE.txt', 'licenses/Python.txt') if (ROOT / 'build/p/python/LICENSE.txt').exists() else None
 
 

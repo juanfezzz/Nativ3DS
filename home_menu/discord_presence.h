@@ -19,8 +19,10 @@
 
 namespace discord_presence {
 
+constexpr const char *LOGO = "https://cdn.discordapp.com/app-icons/1579937398182121667/1d9832de49637298c1800a3d40c5117d.png?size=256"; // Nativ3DS' own
+
 struct Activity {
-    std::string details, state, large_image = "3ds", large_text = "Nintendo 3DS";
+    std::string details, state, large_image = "3ds", large_text = "Nintendo 3DS", name; // name: instead of the application's
     int64_t started = 0; // Unix seconds, 0 = none
 };
 
@@ -81,6 +83,7 @@ inline HANDLE connect() {
 
 inline std::string activity_json(const Activity &a) {
     std::string s = "{";
+    if (!a.name.empty()) s += "\"name\":" + json(a.name) + ",";
     if (!a.details.empty()) s += "\"details\":" + json(a.details) + ",";
     if (!a.state.empty()) s += "\"state\":" + json(a.state) + ",";
     if (a.started) s += "\"timestamps\":{\"start\":" + std::to_string(a.started) + "},";

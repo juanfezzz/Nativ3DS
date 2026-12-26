@@ -586,7 +586,7 @@ int main(int argc, char **argv) {
     if (installation.state == 1) TerminateProcess(GetCurrentProcess(), 0); // what it started ends with it; the next time goes on from there
     if (installation.thread.joinable()) installation.thread.join();
     if (finished && !test) {
-        const fs::path program = fs::u8path(where) / "Nativ3DS.exe";
+        const fs::path program = fs::u8path(where) / "Nativ3DS Launcher.exe";
         STARTUPINFOW s{};
         s.cb = sizeof s;
         PROCESS_INFORMATION p{};

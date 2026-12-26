@@ -20,6 +20,7 @@ if (-not $Quick) {
         "-DCMAKE_CXX_COMPILER=$any/x86_64-w64-mingw32-clang++.exe" "-DCMAKE_ASM_COMPILER=$any/x86_64-w64-mingw32-clang.exe" | Out-Null
     cmake --build build/ds-release --target DSGame GBAGame SurroundFilter
     if ($LASTEXITCODE) { throw 'The DS and GBA programs did not compile' }
+    & "$root/home_menu/launcher/build.ps1"
     python home_menu/installer/make_kit.py
     if ($LASTEXITCODE) { throw 'The package was not made' }
 }

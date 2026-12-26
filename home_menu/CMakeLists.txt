@@ -177,6 +177,6 @@ foreach(target home_runtime Nativ3DS HomeFriends)
         WINVER=0x0A00 _WIN32_WINNT=0x0A00 NTDDI_VERSION=0x0A000002)
     target_link_options(${target} PRIVATE -static)
 endforeach()
-target_link_options(Nativ3DS PRIVATE -municode)
+target_link_options(Nativ3DS PRIVATE -municode -mwindows) # no black window: the log goes to log.txt (log_file.h)
 add_custom_command(TARGET Nativ3DS POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:SDL3::SDL3>" "$<TARGET_FILE_DIR:Nativ3DS>")

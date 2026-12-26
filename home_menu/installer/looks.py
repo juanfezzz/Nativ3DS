@@ -53,12 +53,23 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--titles', type=Path)
 ap.add_argument('--dialog', type=Path)
 ap.add_argument('--font', type=Path)
+ap.add_argument('--launcher', type=Path, nargs=2, metavar=('MENU_ROMFS', 'SETTINGS_ROMFS'))  # the launcher's pieces (launcher/ui.h)
 ap.add_argument('--keys')
 ap.add_argument('--out', type=Path, required=True)
 a = ap.parse_args()
-OUT, a_dialog = a.out, a.dialog
+OUT, a_dialog, a_launcher = a.out, a.dialog, a.launcher
 OUT.mkdir(parents=True, exist_ok=True)
-if a.dialog:
+if a.launcher:
+    D = {}
+    for archive in ('progbar_LZ.bin', 'waiticon_LZ.bin', 'launcher_LZ.bin', 'petit_LZ.bin', 'hud_LZ.bin', 'MyMenu_LZ.bin'):
+        for name, file in unpack(lz11((a.launcher[0] / archive).read_bytes())).items(): D.setdefault(Path(name).name, (archive, file))
+    for path in sorted(a.launcher[1].rglob('*_LZ.bin')):
+        data = lz11(path.read_bytes())
+        if data[:4] == b'darc':
+            for name, file in unpack(data).items(): D.setdefault('S:' + Path(name).name, (path.name, file))
+    LETTERS = a.font.read_bytes()
+    shutil.copyfile(a.launcher[0] / 'sound/menu.bcsar', OUT / 'sounds.bcsar')
+elif a.dialog:
     D = {Path(name).name: (archive, file) for archive in ('sequence_LZ.bin', 'dialog_LZ.bin', 'progbar_LZ.bin', 'waiticon_LZ.bin')
          for name, file in unpack(lz11((a.dialog / archive).read_bytes())).items()}
     LETTERS = a.font.read_bytes()
@@ -288,7 +299,23 @@ def export(name,out=None,anim=None,frame=0,show=(),hide=(),only=None,mats=None,s
             if t=='txt1':
                 m,=struct.unpack_from('<H',b,0x50); org2,la=b[0x54],b[0x55]; ssx,ssy,cs,ls=struct.unpack_from('<4f',b,0x64)
                 c=M[m][1][1]; L.append('T %s %g %g %g %g %d %d %g %g %g %02x%02x%02x %g'%(nm,x+(lx+w/2)*sx,y+(ty+h/2)*sy,w,h,org2,la,ssx,ssy,ls,*c[:3],a))
-if a.dialog: # its window with one button (as it is, and pressed), and the text over the bar
+if a.launcher:  # whole pieces, their halves and corners mirrored: ui.h stretches them by their middle
+    def piece(name, source, sides='', crop=None):
+        w, h, p = raw(source + '.bclim')
+        if struct.unpack_from('<I', D[source + '.bclim'][1], len(D[source + '.bclim'][1]) - 8)[0] in (1, 13, 19): p = bytearray(p); p[0::4] = p[1::4] = p[2::4] = b'\xff' * (w * h); p = bytes(p)
+        rows = [p[y * w * 4:(y + 1) * w * 4] for y in range(h)]
+        if crop: rows, w = [q[crop[0] * 4:crop[2] * 4] for q in rows[crop[1]:crop[3]]], crop[2] - crop[0]
+        back = lambda q: b''.join(q[x * 4:x * 4 + 4] for x in range(len(q) // 4 - 1, -1, -1))
+        if 'l' in sides: rows = [back(q) + q for q in rows]   # it is the right half
+        if 'r' in sides: rows = [q + back(q) for q in rows]   # the left one
+        if 'd' in sides: rows = rows + rows[::-1]             # the upper one
+        L.append('N %s %d' % (name, save(('piece', name), len(rows[0]) // 4, len(rows), b''.join(rows))))
+    piece('card', 'LncIcon_11', 'l'); piece('ring', 'LncIconRing_10', 'rd'); piece('plate', 'S:BtnTemp')
+    piece('track', 'S:HudNetModeOff_00'); piece('lines', 'BgLine'); piece('folder', 'LncFolder_11'); piece('cursor', 'LncCsr_41', 'rd'); piece('glow', 'LncCsrShdw_44', 'rd')
+    for name, source in (('library', 'S:IconDataMa'), ('home', 'IllustMyMenu_00'), ('screens', 'S:I_OCAM_J'), ('touch', 'S:I_Touch'), ('settings', 'S:IconTop'),
+                         ('wrench', 'S:I_Petit'), ('date', 'S:I_Date'), ('note', 'S:I_Sound'), ('search', 'Icon_ZoomIn'), ('box', 'S:I_Trans'), ('basic', 'S:IconBasic'),
+                         ('phone', 'S:3Dset_02'), ('sparkle', 'S:I_3DTest'), ('gift', 'LncIconGift_48')): piece(name, source)
+elif a.dialog: # its window with one button (as it is, and pressed), and the text over the bar
     export('Dlg_A_D_01', 'window', 'Dlg_A_D_02_Select', 0, side='_00'); export('Dlg_A_D_01', 'window.on', 'Dlg_A_D_02_Select', 1, side='_00')
     export('DlgProgBar_00', 'progress')
 else:
@@ -363,7 +390,7 @@ while q<len(d):
             n,=struct.unpack_from('<H',d,q+20)
             for i in range(n): c,g=struct.unpack_from('<HH',d,q+22+4*i); cm.setdefault(c,g)
     q+=s
-ch=[c for c in list(range(33,127))+list(range(161,256))+[0x2026,0x2022,0x25cb,0x25cf,0x2192,0x2190,0x2713]+list(range(0xe000,0xe010)) if c in cm]
+ch=[c for c in list(range(33,127))+list(range(161,256))+[0x2026,0x2022,0x25cb,0x25cf,0x2192,0x2190,0x2713]+list(range(0xe000,0xe010))+([0x2605,0x2606,0x25b2,0x25b3,0x25a1,0x25b6,0x25bc,0x25c0,0x2022,0x2191,0x2193,0xd7]+list(range(0xe040,0xe080)) if a_launcher else []) if c in cm]
 CW,CH=cwid+2,chei+2; W=16*CW; R=(len(ch)+15)//16; im=bytearray(b'\xff\xff\xff\0'*(W*R*CH)); cache={}
 for i,c in enumerate(ch):
     g=cm[c]; k=cols*rows; si=g//k

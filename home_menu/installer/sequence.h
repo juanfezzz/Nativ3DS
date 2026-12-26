@@ -59,7 +59,10 @@ class Archive {
         if (!war || u32(war) != 0x52415743) return out; // "CWAR"
         const uint32_t list = war + u32(war + 0x18) + 8, body = war + u32(war + 0x24) + 8;
         if (index >= u32(list)) return out;
-        const uint32_t at = body + u32(list + 4 + 12 * index + 4);
+        return out = one(body + u32(list + 4 + 12 * index + 4));
+    }
+    std::shared_ptr<Wave> one(uint32_t at) const { // a "CWAV"
+        std::shared_ptr<Wave> out;
         if (u32(at) != 0x56415743) return out; // "CWAV"
         const uint32_t in = at + u32(at + 0x18) + 8, data = at + u32(at + 0x24) + 8;
         auto w = std::make_shared<Wave>();
@@ -223,6 +226,20 @@ class Archive {
     }
 
 public:
+    static std::shared_ptr<Wave> single(std::vector<uint8_t> cwav) { Archive a; a.d = std::move(cwav); return a.one(0); }
+    std::vector<std::string> sequences() const { // the names of its music and jingles
+        std::vector<std::string> r;
+        const uint32_t s = strings + 8 + u32(strings + 12);
+        for (uint32_t i = 0; tables.count(0x2100) && i < u32(tables.at(0x2100)); ++i) {
+            uint32_t v;
+            const uint32_t e = entry(0x2100, i);
+            if (!e || u16(e + 12) != 0x2203 || !option(e + 0x14, 0, v) || v >= u32(s)) continue;
+            std::string n;
+            for (uint32_t at = s + u32(s + 4 + 12 * v + 4); u8(at) && n.size() < 200; ++at) n += char(u8(at));
+            r.push_back(n);
+        }
+        return r;
+    }
     bool open(std::vector<uint8_t> bytes) {
         d = std::move(bytes);
         if (d.size() < 0x40 || u32(0) != 0x52415343) return false; // "CSAR"
@@ -339,6 +356,8 @@ public:
                     case 0xdc: t.init_pan = u8(q++); break;
                     case 0xe1: tempo = u8(q) << 8 | u8(q + 1), q += 2; break;
                     case 0xe0: case 0xe3: case 0xfe: q += 2; break;
+                    case 0xa2: break; // "if": taken as so
+                    case 0xf0: { const int more = u8(q++); q += more >= 0xe0 ? 2 : more >= 0xa0 ? 1 : 3; break; } // variables: nothing here sets them
                     case 0xfb: for (int &x : t.env) x = -1; break;
                     case 0xfc: break;
                     case 0xfd: if (t.depth) { q = t.back[--t.depth]; break; } [[fallthrough]];

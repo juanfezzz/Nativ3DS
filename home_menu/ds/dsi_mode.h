@@ -60,11 +60,11 @@ inline Dumps find() {
                 std::vector<uint8_t> b(size);
                 if (!f.read(reinterpret_cast<char *>(b.data()), std::streamsize(size))) continue;
                 const uint32_t low = melonDS::CRC32(b.data(), int(std::min<uint64_t>(size, 0x8000)));
-                if (size == 0x10000 && low == melonDS::ARM9iBIOSLowCRC32) d.arm9i = it->path();
-                else if (size == 0x10000 && low == melonDS::ARM7iBIOSLowCRC32) d.arm7i = it->path();
-                else if (size == 0x1000 && low == melonDS::ARM9BIOSCRC32) d.arm9 = it->path();
-                else if (size == 0x4000 && low == melonDS::ARM7BIOSCRC32) d.arm7 = it->path();
-            } else if (size >= 0xF000000 && size <= 0x10000000) { // with no$gba's footer: the eMMC's and the console's numbers
+                if (size == 0x10000 && low == melonDS::ARM9iBIOSLowCRC32 && d.arm9i.empty()) d.arm9i = it->path();
+                else if (size == 0x10000 && low == melonDS::ARM7iBIOSLowCRC32 && d.arm7i.empty()) d.arm7i = it->path();
+                else if (size == 0x1000 && low == melonDS::ARM9BIOSCRC32 && d.arm9.empty()) d.arm9 = it->path();
+                else if (size == 0x4000 && low == melonDS::ARM7BIOSCRC32 && d.arm7.empty()) d.arm7 = it->path();
+            } else if (d.nand.empty() && size >= 0xF000000 && size <= 0x10000000) { // the first found stays: "bios", where the launcher puts them, comes before others // with no$gba's footer: the eMMC's and the console's numbers
                 char mark[17] = {};
                 for (const uint64_t at : {size - 0x40, uint64_t(0xFF800)})
                     if (f.seekg(std::streamoff(at)) && f.read(mark, 16) && std::memcmp(mark, "DSi eMMC CID/CPU", 16) == 0) {

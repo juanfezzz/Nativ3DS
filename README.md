@@ -27,6 +27,7 @@ Not an emulator of the 3DS: its code is recompiled for your processor on your ow
 | | |
 |---|---|
 | **The whole console** | HOME Menu, System Settings, Mii Maker, StreetPass Mii Plaza, Camera, Sound, Internet Browser, Friend List and more |
+| **The launcher** | Every game in one window, with a page of its own (play time, save copies, mods, screenshots), a controller and desktop shortcuts. Covers, banners and logos from [SteamGridDB](https://www.steamgriddb.com) with your own free key: only the games' names are sent there |
 | **Your screens** | Both in one window, in several layouts, or the lower one on an Android phone ([`phone/`](phone)) |
 | **Your way** | Resolution, filters, stereoscopic 3D, controls and gyroscope, for everything or for one game |
 | **Homebrew** | FBI, `.3dsx`, LayeredFS, cheats, plugins and the Rosalina menu, as with Luma3DS |

@@ -1,7 +1,7 @@
 // The window's log in a file too: <data>/log.txt (earlier runs are kept in <data>/logs/, the last 20,
 // named by the time they ended).
 // Everything the host and the modules write to stdout/stderr goes through a pipe; a thread copies it
-// to the console (if there is one) and to the file. Modules loaded later take the pipe as their
+// to the console (if there is one: the program is a window's, it opens none) and to the file. Modules loaded later take the pipe as their
 // stderr, because their C runtime starts from the process's standard handles. A run whose stderr is
 // already redirected (the tests: a file or a pipe) is left alone.
 #pragma once
@@ -59,12 +59,14 @@ inline void start(const std::filesystem::path &directory) {
     }
     std::fflush(stdout);
     std::fflush(stderr);
+    if (_fileno(stderr) < 0) std::freopen("NUL", "w", stderr); // without a console they are nowhere: they need a place to be pointed from
+    if (_fileno(stdout) < 0) std::freopen("NUL", "w", stdout);
     SetStdHandle(STD_ERROR_HANDLE, write);
     SetStdHandle(STD_OUTPUT_HANDLE, write);
     const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(write), _O_WRONLY | _O_BINARY);
     if (fd >= 0) {
-        _dup2(fd, 2);
-        _dup2(fd, 1);
+        for (const int to : {2, 1, _fileno(stderr), _fileno(stdout)}) if (to >= 0 && to != fd) _dup2(fd, to);
+        std::setvbuf(stderr, nullptr, _IONBF, 0);
     }
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::thread([read, file, console] {
