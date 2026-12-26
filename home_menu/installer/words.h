@@ -58,7 +58,6 @@ inline const std::string &tr(const std::string &s) {
            "Nous allons installer la console\nsur ce PC.\n\nTouchez \"Suite\".",
            "Vamos instalar o console\nneste PC.\n\nToque em \"Próximo\"."}}},
         {"Se han encontrado los\narchivos de tu consola.", {{"The files from your\nsystem were found.", "Les fichiers de votre\nconsole ont été trouvés.", "Os arquivos do seu\nconsole foram encontrados."}}},
-        {"Se han encontrado los\narchivos de tu consola en", {{"The files from your\nsystem were found in", "Les fichiers de votre console\nont été trouvés dans", "Os arquivos do seu console\nforam encontrados em"}}},
         {"No está", {{"Missing", "Absent", "Não está"}}},
         {"Encontrado", {{"Found", "Trouvé", "Encontrado"}}},
         {"Menú HOME", {{"HOME Menu", "Menu HOME", "Menu HOME"}}},

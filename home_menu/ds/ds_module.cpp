@@ -356,9 +356,17 @@ bool make_console(std::string &why) {
     if (!cart) return why = "it isn't a DS game", false;
 
     melonDS::NDSArgs args;
+    bool own_bios = false;
     args.Firmware = firmware(false);
-    mend_division(*args.ARM9BIOS);
-    mend_division(*args.ARM7BIOS);
+    // the DS's own BIOSes, if the user has them (dsi_mode.h); else the free ones
+    const dsi::Dumps dumps = dsi::find();
+    if (dumps.ds()) {
+        auto nine = std::make_unique<melonDS::ARM9BIOSImage>();
+        auto seven = std::make_unique<melonDS::ARM7BIOSImage>();
+        if (dsi::read_into(dumps.arm9, *nine) && dsi::read_into(dumps.arm7, *seven)) args.ARM9BIOS = std::move(nine), args.ARM7BIOS = std::move(seven), own_bios = true;
+    }
+    log(own_bios ? "ds: with the DS's own BIOSes" : "ds: with the free BIOSes");
+    if (!own_bios) mend_division(*args.ARM9BIOS), mend_division(*args.ARM7BIOS);
     args.OutputSampleRate = RATE;
     // the interpreter: with melonDS's recompiler, whatever its options, WordleDS draws nothing
     args.JIT = std::nullopt;

@@ -389,7 +389,7 @@ void lower(int p, At at) {
         }
     };
     static const std::vector<std::pair<std::string, bool>> found = {{"Menú HOME", files.menu()}, {"Configuración", files.settings()}, {"Letra y sonidos", files.font()}, {"Editor de Mii", files.mii()}, {"Applets", files.applets()}};
-    if (p == FILES) list(files.from.empty() ? tr("Se han encontrado los\narchivos de tu consola.") : tr("Se han encontrado los\narchivos de tu consola en") + " " + files.from + ".", found);
+    if (p == FILES) list(tr("Se han encontrado los\narchivos de tu consola."), found);
     if (p == FBI) {
         write("FBI instala tus juegos en la consola.\nEs un programa libre y gratuito:\ndescarga FBI.cia de su página.", at.x, at.y - 74, 306, 70, 4, 2, 17.5f, 21, 0, ink, at.a);
         write("FBI.cia", at.x - 30, at.y - 21, 200, 24, 3, 0, 17.5f, 21, 0, ink, at.a);
