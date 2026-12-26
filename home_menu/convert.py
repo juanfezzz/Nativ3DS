@@ -92,7 +92,10 @@ def app(title, dist):
     x, generated = work / 'x', work / 'generated'
     python('home_menu/make_cxi.py', dump, folder / 'content.cxi', x, '--title', title)
     fresh(generated)
-    emit(x, generated, [folder / 'entries.txt'], dump / 'romfs/cro/static.crs')
+    crs = dump / 'romfs/cro/static.crs'
+    if crs.exists():  # as it opens it, else it would be taken for a new one and recompiled (home_menu/module.cpp)
+        shutil.copyfile(crs, folder / 'static.crs')
+    emit(x, generated, [folder / 'entries.txt', ROOT / f'home_menu/entries/{title}.txt'], crs)
     modules(title, f'system_dumps/system_apps/{title}/romfs', generated, True)
     if title == '0004001000021000':  # the port's options inside Settings (settings_port.py)
         python('home_menu/settings_port.py', 'hooks', generated)

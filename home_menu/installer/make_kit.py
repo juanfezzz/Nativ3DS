@@ -64,7 +64,7 @@ def tools():
 
 def sources():
     git = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', 'home_menu', 'src', 'tools', 'scripts', 'CMakeLists.txt'], cwd=ROOT, capture_output=True, text=True, check=True)
-    left_out = re.compile(r'home_menu/(android|ds|entries)/|home_menu/test_|home_menu/third_party/enet/[^/]*\.c$|home_menu/installer/(?!prepare_console|looks)|'
+    left_out = re.compile(r'home_menu/android/|home_menu/test_|home_menu/third_party/enet/[^/]*\.c$|home_menu/installer/(?!prepare_console|looks)|'
                           r'home_menu/build\.ps1|\.ico$|scripts/prepare_|tools/(export_source|amiibo_list|check_lfcs|service_survey|discord_icons|guest_sync|module_runtime)|'
                           r'home_menu/(prepare_|pica_|more_services|tall_screen|fast_shaders|vertex_batches|runtime_files)')
     for name in git.stdout.splitlines():
@@ -94,8 +94,12 @@ def program():
     for name in ('shared-font.bcfnt', 'mii.romfs'):  # free substitutes, for a console without them
         copy(f'extracted/{name}', name)
     copy('dist/amiibo-list.txt', 'amiibo-list.txt')
+    copy('dist/PantallaTactil.apk', 'PantallaTactil.apk')  # phone/build.ps1
     copy('dist/licenses', 'licenses')
-    copy('build/p/melonDS/LICENSE', 'licenses/melonDS.txt')
+    copy('build/p/melonDS/LICENSE', 'licenses/GPL-3.0.txt')
+    (KIT.parent / 'licenses/SystemArchives.txt').replace(KIT.parent / 'licenses/GPL-2.0.txt')
+    copy('licenses/README.txt', 'licenses/README.txt')
+    copy('build/p/cmake/doc/cmake/Copyright.txt', 'licenses/CMake.txt')
     copy('build/p/mgba/LICENSE', 'licenses/mGBA.txt')
     copy('home_menu/third_party/enet/LICENSE', 'licenses/ENet.txt')
     copy('build/p/python/LICENSE.txt', 'licenses/Python.txt') if (ROOT / 'build/p/python/LICENSE.txt').exists() else None

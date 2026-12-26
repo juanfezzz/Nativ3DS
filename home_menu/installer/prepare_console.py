@@ -31,6 +31,7 @@ APPLETS = ['0004003000009302', '0004003000009602', '0004003000009702', '00040030
            '000400300000cd02', '000400300000f602', '0004003000008b02', '0004003000009e02']
 ONLY_MANUALS = ['000400102002cf00', '000400102002d100', '000400102002d300', '000400102002d500']
 FBI = '000400000f800100'
+SD_CARD = '0004001020024100'  # microSD management, which a New 3DS' System Settings opens
 QUIET = {'creationflags': 0x08000000 | 0x00004000}  # no window, below normal priority
 
 told, telling = (-1, ''), threading.Lock()
@@ -108,7 +109,7 @@ def extract(titles, keys):
         python('tools/extract_system_apps.py', '--nand', titles / category, '--category', category, *given, '--out', dumps / folder,
                *(['--only', *only] if only else []), *(['--manuals'] if manuals else []), why='files')
     there = {p.name.lower() for p in (titles / '00040010').iterdir()} if (titles / '00040010').is_dir() else set()
-    wanted = sorted(t for t in there if t.startswith('0002') or '00040010' + t in ONLY_MANUALS)
+    wanted = sorted(t for t in there if t.startswith('0002') or '00040010' + t == SD_CARD or '00040010' + t in ONLY_MANUALS)
     applets = [a[8:] for a in [MENU, MANUAL] + APPLETS if (titles / '00040030' / a[8:]).is_dir()]
     work = [lambda: apps('00040030', 'applets', applets), lambda: apps('00040010', 'system_apps', wanted),
             lambda: python('tools/extract_system_data.py', '--nand', titles, *given, '--out', dumps / 'system_data', why='files')]
@@ -159,7 +160,7 @@ def programs():
     dumps = KIT / 'system_dumps'
     out = [('menu', MENU), ('manual', MANUAL)]
     out += [('applet', a) for a in APPLETS if (dumps / 'applets' / a / 'exheader.bin').exists()]
-    out += [('app', p.name) for p in sorted((dumps / 'system_apps').iterdir()) if p.name.startswith('000400100002') and icon(p)]
+    out += [('app', p.name) for p in sorted((dumps / 'system_apps').iterdir()) if (p.name.startswith('000400100002') or p.name == SD_CARD) and icon(p)]
     return out
 
 
@@ -167,13 +168,14 @@ def lists(titles):
     """What the menu lists of each of the console's titles, and the files its programs read."""
     dumps, to = KIT / 'system_dumps', DIST / 'system-apps'
     for source in [*(dumps / 'system_apps').iterdir(), *(dumps / 'applets').iterdir()]:
-        if not source.is_dir() or not (source / 'ncch_header.bin').exists() or not icon(source):
+        applet = source.parent.name == 'applets'  # those of the library have no icon, and are listed too
+        if not source.is_dir() or not (source / 'ncch_header.bin').exists() or not (applet or icon(source)) or source.name in ('00040030' + MENU[8:], MANUAL):
             continue
         folder = to / source.name
         folder.mkdir(parents=True, exist_ok=True)
         for file, name in ((source / 'ncch_header.bin', 'ncch.bin'), (icon(source), 'icon.bin'), (source / 'exefs/banner.bnr', 'banner.bin'),
                            (source / 'manual.cfa', 'manual.cfa')):
-            if file.exists():
+            if file and file.exists():
                 shutil.copyfile(file, folder / name)
         app = KIT / f'extracted/applets/{source.name}.cxi'
         if app.exists():  # the header with its crypto flags as they are in the assembled one
@@ -347,7 +349,8 @@ def console(a):
     if mac and 'console_mac=' not in settings.read_text(encoding='utf-8'):
         with settings.open('a', encoding='utf-8') as f:
             f.write(f'console_mac={mac}\n')
-    (DIST / 'sdmc/cias').mkdir(parents=True, exist_ok=True)
+    for folder in ('cias', '3ds', 'roms/nds', 'luma/titles', 'luma/plugins'):
+        (DIST / 'sdmc' / folder).mkdir(parents=True, exist_ok=True)
     clean()
     (KIT / 'ready.txt').write_text('1')
     tell(1, 0, 'finish')

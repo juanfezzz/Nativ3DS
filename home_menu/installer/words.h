@@ -80,7 +80,18 @@ inline const std::string &tr(const std::string &s) {
         {"Preparando los programas...", {{"Preparing the software...", "Préparation des logiciels...", "Preparando os programas..."}}},
         {"Instalando FBI...", {{"Installing FBI...", "Installation de FBI...", "Instalando o FBI..."}}},
         {"No apagues el PC.", {{"Do not turn off the PC.", "N'éteignez pas le PC.", "Não desligue o PC."}}},
-        {"La consola ya está lista.\n\nPara añadir tus juegos, abre\nFBI en el menú HOME.", {{"The system is ready.\n\nTo add your games, open\nFBI in the HOME Menu.", "La console est prête.\n\nPour ajouter vos jeux, ouvrez\nFBI dans le menu HOME.", "O console está pronto.\n\nPara adicionar jogos, abra\no FBI no menu HOME."}}},
+        {"La consola ya está lista.\n\nJuegos de 3DS: ponlos en sdmc\\cias\ny ábrelos con FBI.\nJuegos de DS: ponlos en\nsdmc\\roms\\nds.",
+         {{"The system is ready.\n\n3DS games: put them in sdmc\\cias\nand open them with FBI.\nDS games: put them in\nsdmc\\roms\\nds.",
+           "La console est prête.\n\nJeux 3DS : dans sdmc\\cias,\npuis ouvrez-les avec FBI.\nJeux DS : dans\nsdmc\\roms\\nds.",
+           "O console está pronto.\n\nJogos de 3DS: em sdmc\\cias,\ne abra-os com o FBI.\nJogos de DS: em\nsdmc\\roms\\nds."}}},
+        {"Nintendo DS y DSi", {{"Nintendo DS and DSi", "Nintendo DS et DSi", "Nintendo DS e DSi"}}},
+        {"Tus archivos de una\nNintendo DS o Nintendo DSi.", {{"Your files from a\nNintendo DS or Nintendo DSi.", "Vos fichiers d'une\nNintendo DS ou Nintendo DSi.", "Seus arquivos de um\nNintendo DS ou Nintendo DSi."}}},
+        {"BIOS de Nintendo DS", {{"Nintendo DS BIOS", "BIOS de Nintendo DS", "BIOS do Nintendo DS"}}},
+        {"Archivos de DSi", {{"DSi files", "Fichiers de DSi", "Arquivos do DSi"}}},
+        {"Opcional: los juegos de Nintendo DS\nfuncionan sin ellos. Los que son solo\npara Nintendo DSi los necesitan.",
+         {{"Optional: Nintendo DS games run\nwithout them. Those only for\nNintendo DSi need them.",
+           "Facultatif : les jeux Nintendo DS\nmarchent sans eux. Ceux réservés à\nla Nintendo DSi en ont besoin.",
+           "Opcional: os jogos de Nintendo DS\nfuncionam sem eles. Os exclusivos\ndo Nintendo DSi precisam deles."}}},
     };
     if (!language) return s;
     const auto t = all.find(s);

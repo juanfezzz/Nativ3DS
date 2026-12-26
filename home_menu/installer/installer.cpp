@@ -211,7 +211,7 @@ void feed_music(bool on) {
 
 // ---- the pages
 
-enum Page { BOOT, LANGUAGE, WELCOME, FILES, FBI, WHERE, ACCOUNT, ACCOUNT_FILES, PREPARE, READY, PAGES };
+enum Page { BOOT, LANGUAGE, WELCOME, FILES, FBI, HANDHELD, WHERE, ACCOUNT, ACCOUNT_FILES, PREPARE, READY, PAGES };
 int page = BOOT, to = -1, way = 1; // to: the page that comes next, while this one leaves
 int frames = 0, change = 0;        // change: frames since the page began to come, or to leave
 int came_from = BOOT;
@@ -225,6 +225,7 @@ enum Ask { INSTALL, SPACE, WRITE, FAILED, LONG, LEAVE, NO_FBI } ask = INSTALL; /
 bool finished = false;             // "Start": the console is started and this ends
 constexpr float NEEDED = 8;        // GB, while it installs
 Installation installation;
+HandheldFiles handheld; // of a DS and a DSi
 fs::path fbi; // the user's FBI.cia: it isn't in here
 Identity identity;
 SDL_Window *window;
@@ -285,6 +286,14 @@ void SDLCALL fbi_chosen(void *, const char *const *list, int) {
         delete t;
     }, new std::string(list[0]), false);
 }
+void SDLCALL handheld_chosen(void *, const char *const *list, int) {
+    if (!list || !list[0]) return;
+    SDL_RunOnMainThread([](void *p) {
+        auto *t = static_cast<std::string *>(p);
+        handheld.look_in(fs::u8path(*t));
+        delete t;
+    }, new std::string(list[0]), false);
+}
 void choose_fbi() {
     static const SDL_DialogFileFilter kind[] = {{"FBI.cia", "cia"}};
     SDL_ShowOpenFileDialog(fbi_chosen, nullptr, window, kind, 1, nullptr, false);
@@ -329,11 +338,15 @@ std::vector<Button> buttons(int p) {
     if (p == FBI) {
         b.push_back({"T_OnOff", "Página de FBI", 160, 134, [] { SDL_OpenURL("https://github.com/Steveice10/FBI/releases"); }, "button"});
         b.push_back({"T_OnOff", "Elegir archivo", 160, 181, [] { choose_fbi(); }, "button"});
-        back(FILES); next([] { look_for_fbi(); if (fbi.empty()) open_notice(NO_FBI); else go(WHERE); });
+        back(FILES); next([] { look_for_fbi(); if (fbi.empty()) open_notice(NO_FBI); else go(HANDHELD); });
+    }
+    if (p == HANDHELD) {
+        b.push_back({"T_OnOff", "Elegir carpeta", 160, 183, [] { SDL_ShowOpenFolderDialog(handheld_chosen, nullptr, window, nullptr, false); }, "button"});
+        back(FBI); next([] { go(WHERE); });
     }
     if (p == WHERE) {
         b.push_back({"B_L", "Cambiar carpeta", 160, 150, [] { SDL_ShowOpenFolderDialog(chosen, nullptr, window, nullptr, false); }, "button"});
-        back(FBI); next([] { if (const int t = trouble()) open_notice(Ask(t)); else go(ACCOUNT); });
+        back(HANDHELD); next([] { if (const int t = trouble()) open_notice(Ask(t)); else go(ACCOUNT); });
     }
     if (p == ACCOUNT) {
         b.push_back({"T_OnOff", "Usar mis datos", 160, 134, [] { mine = true, choose(); }, "toggle", mine});
@@ -363,9 +376,9 @@ std::string notice_text() {
 }
 void answered(bool yes) { // the notice has left
     if (ask == INSTALL && yes) {
-        installation.start(fs::u8path(where), files, mine ? identity : Identity(), fbi, language, !std::getenv("NATIV3DS_TEST"));
+        installation.start(fs::u8path(where), files, mine ? identity : Identity(), handheld, fbi, language, !std::getenv("NATIV3DS_TEST"));
         go(PREPARE);
-    } else if (ask == FAILED && yes) installation.start(fs::u8path(where), files, mine ? identity : Identity(), fbi, language, !std::getenv("NATIV3DS_TEST"));
+    } else if (ask == FAILED && yes) installation.start(fs::u8path(where), files, mine ? identity : Identity(), handheld, fbi, language, !std::getenv("NATIV3DS_TEST"));
     else if (ask == FAILED || (ask == LEAVE && yes)) running = false;
     else if (ask == NO_FBI) { if (yes) choose_fbi(); }
     else if (yes) SDL_ShowOpenFolderDialog(chosen, nullptr, window, nullptr, false);
@@ -395,11 +408,19 @@ void lower(int p, At at) {
         write("FBI.cia", at.x - 30, at.y - 21, 200, 24, 3, 0, 17.5f, 21, 0, ink, at.a);
         write(fbi.empty() ? "No está" : "Encontrado", at.x + 70, at.y - 21, 130, 24, 5, 0, 17.5f, 21, 0, fbi.empty() ? orange : green, at.a);
     }
+    if (p == HANDHELD) {
+        write("Opcional: los juegos de Nintendo DS\nfuncionan sin ellos. Los que son solo\npara Nintendo DSi los necesitan.", at.x, at.y - 74, 306, 70, 4, 2, 17.5f, 21, 0, ink, at.a);
+        const std::pair<const char *, bool> have[] = {{"BIOS de Nintendo DS", handheld.ds()}, {"Archivos de DSi", handheld.dsi()}};
+        for (int i = 0; i < 2; i++) {
+            write(have[i].first, at.x - 30, at.y - 14 + 23.0f * float(i), 200, 24, 3, 0, 17.5f, 21, 0, ink, at.a);
+            write(have[i].second ? "Encontrado" : "No está", at.x + 70, at.y - 14 + 23.0f * float(i), 130, 24, 5, 0, 17.5f, 21, 0, have[i].second ? green : orange, at.a);
+        }
+    }
     if (p == WHERE) message(tr("La consola se instalará en:") + "\n\n" + shortened(where) + "\n\n");
     if (p == WHERE) write("Espacio necesario: 8 GB", at.x, at.y - 28, 300, 24, 4, 0, 17.5f, 21, 0, orange, at.a);
     if (p == ACCOUNT) write("Opcional: usa los datos de tu\npropia Nintendo 3DS para la Lista\nde amigos y tu Nintendo Network ID.\nPuedes añadirlos más tarde.", at.x, at.y - 58, 306, 100, 4, 2, 17.5f, 21, 0, ink, at.a);
     if (p == ACCOUNT_FILES) list("Datos de tu consola", {{"Clave de amigo", !identity.seed.empty()}, {"Número de serie", !identity.serial.empty()}, {"Certificado", !identity.certificate.empty() || !identity.otp.empty()}, {"Identificador (OTP)", !identity.otp.empty()}});
-    if (p == READY) message("La consola ya está lista.\n\nPara añadir tus juegos, abre\nFBI en el menú HOME.");
+    if (p == READY) write("La consola ya está lista.\n\nJuegos de 3DS: ponlos en sdmc\\cias\ny ábrelos con FBI.\nJuegos de DS: ponlos en\nsdmc\\roms\\nds.", at.x, at.y - 22, 306, 150, 4, 2, 18.75f, 22.5f, 0, ink, at.a);
     const auto all = buttons(p);
     for (size_t i = 0; i < all.size(); i++) {
         const Button &b = all[i];
@@ -486,6 +507,7 @@ struct Heading { const char *title, *icon; };
 Heading heading(int p) {
     if (p == FILES) return {"Archivos de la consola", "IconAbout"};
     if (p == FBI) return {"Programa FBI", "IconTrans"};
+    if (p == HANDHELD) return {"Nintendo DS y DSi", "IconTrans"};
     if (p == WHERE) return {"Carpeta", "IconTrans"};
     if (p == ACCOUNT || p == ACCOUNT_FILES) return {"Amigos y NNID", "IconUser"};
     if (p == PREPARE) return {"Preparación", "IconUpdate"};
@@ -515,6 +537,7 @@ void upper(int p, float a) {
     }
     static const std::map<int, const char *> says = {{FILES, "La consola se prepara con los\narchivos que ya tienes en este PC."},
         {FBI, "Con FBI podrás instalar\nlos juegos que ya tienes."},
+        {HANDHELD, "Tus archivos de una\nNintendo DS o Nintendo DSi."},
         {WHERE, "Aquí se guardarán tus juegos,\npartidas y fotos."},
         {ACCOUNT, "Solo se usan para conectarte\ncon los servicios de Nintendo."}, {ACCOUNT_FILES, "Solo se usan para conectarte\ncon los servicios de Nintendo."},
         {PREPARE, "La consola se está preparando.\nEspera un momento."}};
@@ -575,6 +598,14 @@ int main(int argc, char **argv) {
     search.detach();
     if (test) where = utf8(fs::path(test)), where_chosen = true;
     int shot = 0;
+    if (!shots && !SDL_GPUSupportsShaderFormats(SDL_GPU_SHADERFORMAT_SPIRV, "vulkan")) { // nothing would open afterwards
+        static const char *const says[] = {"Hace falta una tarjeta gráfica con Vulkan. Actualiza su controlador y vuelve a abrir el instalador.",
+            "A graphics card with Vulkan is needed. Update its driver and open the installer again.",
+            "Une carte graphique avec Vulkan est nécessaire. Mettez à jour son pilote, puis rouvrez l'installateur.",
+            "É necessária uma placa de vídeo com Vulkan. Atualize o driver e abra o instalador novamente."};
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Nativ3DS", says[windows_language()], window);
+        return 1;
+    }
     size_t step = 0; int waited = 0, shown_page = -1;
     std::ofstream said;
     if (test) said.open(fs::path(std::wstring(test) + L".txt"));
@@ -642,7 +673,7 @@ int main(int argc, char **argv) {
             }
             if (test && page != shown_page) said << frames << " page " << (shown_page = page) << std::endl;
             if (test && ++waited == 40) {
-                static const std::vector<const char *> labels = {"Français", "Español", "Aceptar", "Seguir", "Atrás", "Seguir", "Seguir", "Seguir", "Seguir", "Seguir", "Cancelar", "Usar mis datos", "Seguir", "Atrás", "Seguir", "Seguir", "Instalar", "Empezar"};
+                static const std::vector<const char *> labels = {"Français", "Español", "Aceptar", "Seguir", "Atrás", "Seguir", "Seguir", "Seguir", "Seguir", "Seguir", "Seguir", "Cancelar", "Usar mis datos", "Seguir", "Atrás", "Seguir", "Seguir", "Instalar", "Empezar"};
                 const auto all = notice ? dialog_buttons() : buttons(page);
                 const char *const wanted = step < labels.size() ? labels[step] : "";
                 waited = 0;
@@ -661,8 +692,8 @@ int main(int argc, char **argv) {
             feed_music(page != BOOT);
         }
         if (shots && page != BOOT) { // pages still, one after the other
-            static const int order[] = {WELCOME, FILES, WHERE, ACCOUNT, ACCOUNT_FILES, ACCOUNT, PREPARE, READY, LANGUAGE, FBI};
-            if (shot >= 10) break;
+            static const int order[] = {WELCOME, FILES, WHERE, ACCOUNT, ACCOUNT_FILES, ACCOUNT, PREPARE, READY, LANGUAGE, FBI, HANDHELD};
+            if (shot >= 11) break;
             page = came_from = order[shot], to = -1, change = shot ? 100 : 372, notice = shot == 5, notice_frame = MOVE, installation.part = 0.42f, installation.left = 754, installation.step = 3, held = shot == 2 ? 0 : -1;
             if (argc > 3) language = std::atoi(argv[3]);
         }
