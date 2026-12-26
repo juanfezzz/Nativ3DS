@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="Nativ3DS: your console, native on Windows" width="820">
+<img src="docs/banner.png" alt="Nativ3DS" width="820">
 
 <br>
 
@@ -36,7 +36,7 @@ Not an emulator of the 3DS: its code is recompiled for your processor on your ow
 
 **You need** Windows 10 or 11 (64 bits), a graphics card with Vulkan, 8 GB free while it installs, and the system files of your American 3DS. A processor with AVX2 is recommended.
 
-1. **Your console's files.** Have them in Azahar or AzaharPlus, or copy its `title` folder. If they are encrypted, `aes_keys.txt` must be with them, in `sysdata`.
+1. **Your console's files.** The `title` folder of its system memory, copied from your own console. If they are encrypted, you also need your own `aes_keys.txt`.
 2. **FBI.** Download `FBI.cia`, a free program, from [its page](https://github.com/Steveice10/FBI/releases).
 3. **The installer.** Open `InstalarNativ3DS.exe` and follow it. It finds those files by itself, or asks for them.
 4. **Your games.** Put your own `.cia` files in `sdmc/cias` and install them with FBI. Each is prepared once, by itself.
@@ -47,7 +47,7 @@ Not an emulator of the 3DS: its code is recompiled for your processor on your ow
 
 No es un emulador de 3DS: su código se recompila para tu procesador, en tu PC y con los archivos de **tu** consola. No incluye nada de Nintendo ni lo descarga.
 
-1. **Los archivos de tu consola** (americana): en Azahar o AzaharPlus, o una copia de su carpeta `title`. Si están cifrados, con `aes_keys.txt` en `sysdata`.
+1. **Los archivos de tu consola** (americana): la carpeta `title` de su memoria interna, copiada de tu propia consola. Si están cifrados, también necesitas tu `aes_keys.txt`.
 2. **FBI:** descarga `FBI.cia`, un programa libre, de [su página](https://github.com/Steveice10/FBI/releases).
 3. **El instalador:** abre `InstalarNativ3DS.exe` y sigue los pasos.
 4. **Tus juegos:** pon tus `.cia` en `sdmc/cias` e instálalos con FBI.
