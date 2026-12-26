@@ -2606,8 +2606,9 @@ int wmain(int argc, wchar_t **argv) {
     bool whole_screen = false, only_setup = false; // --setup: it ends once the first-time setup is done (the launcher opens then)
     if (argc < 2 && !std::getenv("HOME_DATA_DIR")) { // opened by itself: the whole screen, unless the launcher's settings say a window
         std::ifstream in(data_directory() / "launcher.ini");
-        whole_screen = true;
-        for (std::string l; std::getline(in, l);) if (l.starts_with("play_full=0")) whole_screen = false;
+        std::string games_, menu_;
+        for (std::string l; std::getline(in, l);) if (l.starts_with("play_full=")) games_ = l.substr(10, 1); else if (l.starts_with("menu_full=")) menu_ = l.substr(10, 1);
+        whole_screen = (menu_.empty() ? games_ : menu_) != "0";
     }
     std::filesystem::path launch_picture;
     for (int i = 1; i < argc; i++) {

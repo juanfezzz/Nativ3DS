@@ -93,7 +93,7 @@ inline HANDLE hidden(const fs::path &work, const std::wstring &words, const std:
 inline std::wstring words(uint64_t id, bool manual, const fs::path &splash) {
     std::wstring command = L"\"" + console().wstring() + L"\"";
     if (id) command += (manual ? L" --manual " : L" --launch ") + fs::path(native_build::hex(id)).wstring();
-    if (library::kept("play_full", "1") != "0") command += L" --fullscreen";
+    if (const std::string games_ = library::kept("play_full", "1"); (id ? games_ : library::kept("menu_full", games_)) != "0") command += L" --fullscreen";
     if (!splash.empty()) command += L" --splash \"" + splash.wstring() + L"\"";
     return command;
 }

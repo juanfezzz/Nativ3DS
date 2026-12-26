@@ -2184,6 +2184,18 @@ void preview(SDL_FRect r, const Game *g) {
 }
 
 int part = GENERAL;
+bool full_asked = false; // the launcher's own window
+// what the PC has: only their names, neither is opened
+struct Devices { std::vector<std::string> microphones, cameras; } devices;
+void look_for_devices() {
+    devices = {};
+    int n = 0;
+    if (SDL_AudioDeviceID *ids = SDL_GetAudioRecordingDevices(&n)) { for (int i = 0; i < n; i++) if (const char *t = SDL_GetAudioDeviceName(ids[i])) devices.microphones.push_back(t); SDL_free(ids); }
+    if (SDL_InitSubSystem(SDL_INIT_CAMERA)) {
+        if (SDL_CameraID *ids = SDL_GetCameras(&n)) { for (int i = 0; i < n; i++) if (const char *t = SDL_GetCameraName(ids[i])) devices.cameras.push_back(t); SDL_free(ids); }
+        SDL_QuitSubSystem(SDL_INIT_CAMERA);
+    }
+}
 struct PartOf { const char *glyph, *es, *en, *about_es, *about_en; uint32_t from, to; };
 const PartOf parts[PARTS]{
     {"\uF00C", "General", "General", "Sonidos, inicio y accesos directos", "Sounds, start and shortcuts", 0x7D8799, 0x555E70},
@@ -2316,7 +2328,10 @@ void config_page(SDL_FRect r, Game *g) {
             if (toggle(88, b, tr("Mostrar en Discord", "Show on Discord"), v, tr("Lo que haces en el launcher y a qué juegas", "What you do in the launcher, and what you play"), true, 70)) library::write_line(console_settings(), "discord", v ? "1" : "0"), discord_now(true);
             tile(p, "\uF021", b.x + 16, b.y + b.h / 2, 38);
         });
-        switch_(87, "play_full", true, "\uF00A", tr("Todo a pantalla completa", "Everything in full screen"), tr("Los juegos y el Menú HOME; F11 lo cambia al jugar", "The games and the HOME Menu; F11 changes it as you play"));
+        switch_(71, "launcher_full", false, "\uF00A", tr("Launcher a pantalla completa", "Launcher in full screen"), tr("F11 también lo cambia", "F11 changes it too"));
+        if (const bool v = on("launcher_full", false); v != bool(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) && v != full_asked) SDL_SetWindowFullscreen(window, v), full_asked = v;
+        switch_(72, "menu_full", on("play_full"), "\uE80F", tr("Menú HOME a pantalla completa", "HOME Menu in full screen"), tr("Al abrirlo; F11 lo cambia dentro", "As it opens; F11 changes it there"));
+        switch_(87, "play_full", true, "\uE7FC", tr("Juegos a pantalla completa", "Games in full screen"), tr("Al abrirlos; F11 lo cambia al jugar", "As they open; F11 changes it as you play"));
         switch_(81, "shortcuts", true, "\uE71B", tr("Acceso directo al instalar", "Shortcut when installing"), tr("Cada juego nuevo, en el escritorio cuando esté listo", "Each new game, on the desktop once it is ready"));
         switch_(82, "return", true, "\uF013", tr("Volver al launcher", "Back to the launcher"), tr("Se abre otra vez al cerrar el juego", "It opens again when the game closes"));
         switch_(83, "to_menu", false, "\uE80F", tr("Abrir directo el Menú HOME", "Open the HOME Menu directly"), tr("Mantén Mayús al abrir para ver el launcher", "Hold Shift as it opens to see the launcher"));
@@ -2436,7 +2451,7 @@ void config_page(SDL_FRect r, Game *g) {
     case SYSTEM: {
         static uint64_t looked = 0, room = 0;
         if (looked != from) { // as it opens
-            looked = from, look_for_bioses();
+            looked = from, look_for_bioses(), look_for_devices();
             std::error_code ec;
             const auto s = std::filesystem::space(native_build::dist(), ec);
             room = ec ? 0 : s.available;
@@ -2453,6 +2468,32 @@ void config_page(SDL_FRect r, Game *g) {
             if (act(95, {b.x, b.y + 4, a, 46}, one, false, -1, "\uE8B7")) open_(native_build::dist());
             if (act(96, {b.x + a + 12, b.y + 4, c, 46}, two, false, -1, "\uE8B7")) open_(library::sd());
         });
+        // the console's own, as in its Port options: read as it opens
+        const auto one_of = [&](int id, const char *glyph, const std::string &label, const std::string &about_, const std::filesystem::path &file, const char *line, const std::vector<std::pair<std::string, std::string>> &all) { // what is written, what is read
+            place(66, [&](SDL_FRect b) {
+                const std::string now = library::line_of(file, line);
+                int at = 0;
+                for (size_t i = 0; i < all.size(); i++) if (all[i].first == now) at = int(i);
+                const int many_ = int(all.size());
+                if (const int d = pick(id, b, label, fit(all[size_t(at)].second, 14, b.w * 0.3f), false, about_, 70, at, many_)) {
+                    std::error_code ec;
+                    std::filesystem::create_directories(file.parent_path(), ec), library::write_line(file, line, all[size_t((at + d + many_) % many_)].first);
+                }
+                tile(p, glyph, b.x + 16, b.y + b.h / 2, 38);
+            });
+        };
+        one_of(73, "\uF011", tr("Volumen de la consola", "Console volume"), tr("De los juegos y del Menú HOME", "Of the games and the HOME Menu"), library::sd() / "luma" / "rosalina.ini", "volume",
+               {{"-1", "100 %"}, {"75", "75 %"}, {"50", "50 %"}, {"25", "25 %"}, {"0", tr("Silencio", "Silent")}});
+        one_of(74, "\uF00C", tr("Modelo de la consola", "Console model"), tr("La que creen tener los programas", "The one programs believe they run on"), console_settings(), "system_model",
+               {{"3ds", "Nintendo 3DS"}, {"3dsxl", "Nintendo 3DS XL"}, {"2ds", "Nintendo 2DS"}, {"new3ds", "New Nintendo 3DS"}, {"new3dsxl", "New Nintendo 3DS XL"}, {"new2dsxl", "New Nintendo 2DS XL"}});
+        const auto listed = [&](const std::vector<std::string> &names, const std::string &kept_) {
+            std::vector<std::pair<std::string, std::string>> all{{"", tr("Automático", "Automatic")}, {"off", tr("Ninguno", "None")}};
+            for (const auto &n : names) all.push_back({n, n});
+            if (!kept_.empty() && kept_ != "off" && std::find(names.begin(), names.end(), kept_) == names.end()) all.push_back({kept_, kept_}); // it is not connected now
+            return all;
+        };
+        one_of(75, "\uF012", tr("Micrófono", "Microphone"), tr("El que oyen los juegos", "The one games hear"), settings_file(), "microphone", listed(devices.microphones, library::line_of(settings_file(), "microphone")));
+        one_of(76, "\uE722", tr("Cámara", "Camera"), tr("La que ven los juegos", "The one games see"), settings_file(), "camera", listed(devices.cameras, library::line_of(settings_file(), "camera")));
         const bool any = bioses.any();
         place(92, [&](SDL_FRect b) {
             box(b, 18, rgb(p.from, 0.30f), rgb(p.to, 0.22f));
@@ -2813,7 +2854,7 @@ void paint() {
 void scene(const Game *g, float a, float grown_) { // where it is on the screen, not in the window: it doesn't move when that one grows
     SDL_Rect d{0, 0, 0, 0};
     int wx = 0, wy = 0;
-    const bool full = on("play_full");
+    const bool full = g ? on("play_full") : on("menu_full", on("play_full"));
     if (full) SDL_GetDisplayBounds(SDL_GetDisplayForWindow(window), &d), SDL_GetWindowPosition(window, &wx, &wy);
     const SDL_FRect all = full && d.w ? SDL_FRect{float(d.x - wx) * pixel, float(d.y - wy) * pixel, float(d.w) * pixel, float(d.h) * pixel} : SDL_FRect{0, 0, W, H};
     opacity = a;
@@ -2859,7 +2900,7 @@ HANDLE farewell(uint64_t id) {
         SDL_SetRenderScale(R, 1, 1), launch_splash::light(R, float(w), float(h), strength), measure();
     };
     turn(SDL_GetTicks(), 460, [&](float t) { const float a = t * t * (3 - 2 * t); draw(), scene(g, a, a); });
-    if (on("play_full")) SDL_SetWindowFullscreen(window, true), SDL_SyncWindow(window), measure();
+    if (g ? on("play_full") : on("menu_full", on("play_full"))) SDL_SetWindowFullscreen(window, true), SDL_SyncWindow(window), measure();
     turn(SDL_GetTicks(), 260, [&](float t) { scene(g, 1, 1), light(t); });
     // the same picture for the console
     const auto file = library::data() / "cache" / "launch.bmp";
@@ -2912,7 +2953,7 @@ void move(int dx, int dy) {
             return;
         }
         if (inside_ && dx) {
-            const bool several = focus == 85 || focus == 97 || (focus >= 200 && focus < 300 && rows[size_t(focus - 200)].values.size() > 2);
+            const bool several = focus == 85 || focus == 97 || (focus >= 73 && focus <= 76) || (focus >= 200 && focus < 300 && rows[size_t(focus - 200)].values.size() > 2);
             by_mouse = false, show_focus = true, dirty = true;
             if (several) { nudge = dx, enter = true; return; } // both ways it changes; back (B) leaves to the parts
             if (go(dx, 0) && focus != was) { play_sound("SE_CTR_COMMON_SCROLL_LIST"); return; }
@@ -3004,7 +3045,7 @@ void event(const SDL_Event &e) {
         case SDL_SCANCODE_F2: by_mouse = false, show_focus = true, game_page(); break;
         case SDL_SCANCODE_F3: by_mouse = false, show_focus = true, options(); break;
         case SDL_SCANCODE_F4: by_mouse = false, show_focus = true, open_people(SIDE_FRIENDS); break;
-        case SDL_SCANCODE_F11: SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN)); break;
+        case SDL_SCANCODE_F11: full_asked = !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN), SDL_SetWindowFullscreen(window, full_asked), library::keep("launcher_full", full_asked ? "1" : "0"); break;
         default: break;
         }
         break;
@@ -3091,8 +3132,9 @@ bool open_window() {
     const float density = std::max(1.f, SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()));
     w = std::min(int(1280 * density), area.w * 92 / 100), h = std::min(int(740 * density), area.h * 92 / 100);
     if (const char *size = std::getenv("NATIV3DS_LAUNCHER_SIZE")) std::sscanf(size, "%dx%d", &w, &h);
+    full_asked = !std::getenv("NATIV3DS_LAUNCHER_SIZE") && on("launcher_full", false);
     const bool large = !std::getenv("NATIV3DS_LAUNCHER_SIZE"); // a window, as large as the screen lets it
-    window = SDL_CreateWindow("Nativ3DS Launcher", w, h, (large ? SDL_WINDOW_MAXIMIZED : 0) | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+    window = SDL_CreateWindow("Nativ3DS Launcher", w, h, (large ? SDL_WINDOW_MAXIMIZED : 0) | (full_asked ? SDL_WINDOW_FULLSCREEN : 0) | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     if (!window) return false;
     app_id::icon(HWND(SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr)));
     SDL_SetWindowMinimumSize(window, int(820 * density), int(560 * density));
