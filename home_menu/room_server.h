@@ -1,5 +1,5 @@
 #pragma once
-// The local wireless room HomeMenu3DS opens (room_protocol.h): the programs in this window, other
+// The local wireless room Nativ3DS opens (room_protocol.h): the programs in this window, other
 // windows, emulators and real consoles with the 3DS Link plugin join it, and it passes their
 // wireless frames along, the way the air carries a frame to every console in range.
 #include <cstdint>
@@ -9,7 +9,7 @@ namespace room {
 
 struct ServerSettings {
     uint16_t port = 24872;
-    std::string name = "HomeMenu3DS";
+    std::string name = "Nativ3DS";
     std::string password;
     uint32_t slots = 16;
 };

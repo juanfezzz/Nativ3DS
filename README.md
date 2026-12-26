@@ -38,7 +38,7 @@ Not an emulator of the 3DS: its code is recompiled for your processor on your ow
 
 1. **Your console's files.** The `title` folder of its system memory, copied from your own console. If they are encrypted, you also need your own `aes_keys.txt`.
 2. **FBI.** Download `FBI.cia`, a free program, from [its page](https://github.com/Steveice10/FBI/releases).
-3. **The installer.** Open `InstalarNativ3DS.exe` and follow it. It finds those files by itself, or asks for them.
+3. **The installer.** Open `Nativ3DS-Installer-…-win64.exe` and follow it. It finds those files by itself, or asks for them.
 4. **Your games.** Dump the games you own, as `.cia` files, with GodMode9 on your console; put them in `sdmc/cias` and install them with FBI. Each is prepared once, by itself. Dumps of your DS cartridges (`.nds`) go in `sdmc/roms/nds`.
 
 ## Español
@@ -49,7 +49,7 @@ No es un emulador de 3DS: su código se recompila para tu procesador, en tu PC y
 
 1. **Los archivos de tu propia consola** (por ahora solo funcionan los de la región de EE. UU.): la carpeta `title` de su memoria interna, copiada de tu propia consola. Si están cifrados, también necesitas tu `aes_keys.txt`.
 2. **FBI:** descarga `FBI.cia`, un programa libre, de [su página](https://github.com/Steveice10/FBI/releases).
-3. **El instalador:** abre `InstalarNativ3DS.exe` y sigue los pasos.
+3. **El instalador:** abre `Nativ3DS-Installer-…-win64.exe` y sigue los pasos.
 4. **Tus juegos:** vuelca los que tengas, como `.cia`, con GodMode9 en tu consola; ponlos en `sdmc/cias` e instálalos con FBI. Los volcados de tus cartuchos de DS (`.nds`) van en `sdmc/roms/nds`.
 
 No compartas la carpeta instalada: contiene archivos hechos a partir de los de tu consola.

@@ -13,6 +13,7 @@
 #define NOMINMAX
 #include "sequence.h"
 #include "work.h"
+#include "../console_looks.h"
 #include "words.h"
 
 #include <cstdio>
@@ -24,147 +25,8 @@
 
 namespace {
 
+using namespace console_looks;
 constexpr float K = 3; // internal resolution
-SDL_Renderer *R;
-std::string folder;
-std::vector<SDL_Texture *> textures;
-std::vector<int> wraps;
-
-struct Quad { int tex; float x, y, w, h, uv[8]; SDL_FColor c[4]; float a; };
-struct Text { std::string name; float x, y, w, h; int org, align; float sx, sy, ls; SDL_FColor c; float a; };
-struct Item { int kind, at; };
-struct Layout { std::vector<Item> items; std::vector<Quad> quads; std::vector<Text> texts; std::vector<SDL_FRect> bounds; };
-std::map<std::string, Layout> layouts;
-struct Glyph { int x, y, left, wide, advance; };
-std::map<int, Glyph> glyphs;
-std::map<std::string, int> named;
-int font_w = 1, font_h = 1;
-
-SDL_FColor colour(const std::string &s) {
-    const unsigned v = unsigned(std::stoul(s.size() == 6 ? s + "ff" : s, nullptr, 16));
-    return {float(v >> 24) / 255, float(v >> 16 & 255) / 255, float(v >> 8 & 255) / 255, float(v & 255) / 255};
-}
-
-bool load() {
-    std::ifstream in(std::filesystem::u8path(folder + "screens.txt"));
-    std::string line, kind;
-    Layout *l = nullptr;
-    int count = 0;
-    while (std::getline(in, line)) {
-        std::istringstream s(line);
-        s >> kind;
-        if (kind == "L") { s >> kind; l = &layouts[kind]; }
-        else if (kind == "Q") {
-            Quad q; std::string c;
-            s >> q.tex >> q.x >> q.y >> q.w >> q.h;
-            for (float &v : q.uv) s >> v;
-            for (SDL_FColor &v : q.c) s >> c, v = colour(c);
-            s >> q.a;
-            count = std::max(count, q.tex + 1);
-            l->items.push_back({0, int(l->quads.size())}), l->quads.push_back(q);
-        } else if (kind == "T") {
-            Text t; std::string c;
-            s >> t.name >> t.x >> t.y >> t.w >> t.h >> t.org >> t.align >> t.sx >> t.sy >> t.ls >> c >> t.a;
-            t.c = colour(c);
-            l->items.push_back({1, int(l->texts.size())}), l->texts.push_back(t);
-        } else if (kind == "B") { SDL_FRect r; s >> r.x >> r.y >> r.w >> r.h; l->bounds.push_back(r); }
-        else if (kind == "G") { int c; Glyph g; s >> c >> g.x >> g.y >> g.left >> g.wide >> g.advance; glyphs[c] = g; }
-        else if (kind == "N") { std::string n; int t; s >> n >> t; named[n] = t, count = std::max(count, t + 1); }
-    }
-    for (int i = 0; i < count; i++) {
-        size_t size = 0;
-        auto *d = static_cast<uint8_t *>(SDL_LoadFile((folder + "t" + std::to_string(i) + ".rgba").c_str(), &size));
-        if (!d) return false;
-        const int w = d[0] | d[1] << 8, h = d[2] | d[3] << 8;
-        SDL_Texture *t = SDL_CreateTexture(R, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, w, h);
-        SDL_UpdateTexture(t, nullptr, d + 8, w * 4);
-        SDL_SetTextureBlendMode(t, d[4] & 16 ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND), SDL_SetTextureScaleMode(t, SDL_SCALEMODE_LINEAR);
-        textures.push_back(t), wraps.push_back(d[4] & 15);
-        if (named.count("font") && named["font"] == i) font_w = w, font_h = h;
-        SDL_free(d);
-    }
-    return !layouts.empty();
-}
-
-// what is drawn: a layout's middle (in the console's pixels), its opacity
-struct At { float x, y, a; };
-
-float zoom = 1; // about the middle of the touch screen: a notice comes and goes a little smaller or larger
-
-void quad(int tex, const SDL_FPoint (&p)[4], const float *uv, const SDL_FColor (&c)[4], float a) {
-    SDL_Vertex v[4];
-    for (int i = 0; i < 4; i++) v[i] = {{((p[i].x - 160) * zoom + 160) * K, ((p[i].y - 120) * zoom + 120) * K}, {c[i].r, c[i].g, c[i].b, c[i].a * a}, {uv[2 * i], uv[2 * i + 1]}};
-    const int index[] = {0, 1, 2, 2, 1, 3};
-    const auto mode = [](int w) { return w ? SDL_TEXTURE_ADDRESS_WRAP : SDL_TEXTURE_ADDRESS_CLAMP; };
-    SDL_SetRenderTextureAddressMode(R, mode(wraps[size_t(tex)] & 3), mode(wraps[size_t(tex)] >> 2));
-    SDL_RenderGeometry(R, textures[size_t(tex)], v, 4, index, 6);
-}
-
-void picture(int tex, float x, float y, float w, float h, SDL_FRect uv, float a) {
-    const SDL_FColor c[4] = {{1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}};
-    const float t[8] = {uv.x, uv.y, uv.x + uv.w, uv.y, uv.x, uv.y + uv.h, uv.x + uv.w, uv.y + uv.h};
-    quad(tex, {{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h}}, t, c, a);
-}
-
-std::vector<int> decode(const std::string &s) {
-    std::vector<int> r;
-    const char *p = s.c_str();
-    while (const Uint32 c = SDL_StepUTF8(&p, nullptr)) r.push_back(int(c));
-    return r;
-}
-
-float advance(int c, float sx) { const auto g = glyphs.find(c); return g == glyphs.end() ? 0 : float(g->second.advance) * sx / 25; }
-
-float width(const std::vector<int> &s, float sx) { float w = 0; for (int c : s) w += advance(c, sx); return w; }
-
-// one text as the console's library sets it: `org` its place in the box (0-8), `align` its lines' (0: as org)
-void write(const std::string &spanish, float x, float y, float w, float h, int org, int align, float sx, float sy, float ls, SDL_FColor c, float a) {
-    const std::string &text = tr(spanish);
-    std::vector<std::vector<int>> lines(1);
-    for (int ch : decode(text)) if (ch == '\n') lines.emplace_back(); else lines.back().push_back(ch);
-    float widest = 0;
-    for (const auto &l : lines) widest = std::max(widest, width(l, sx));
-    const float squeeze = widest > w && w > 0 ? w / widest : 1; // never outside its box
-    sx *= squeeze, widest *= squeeze;
-    const float tall = float(lines.size()) * sy + float(lines.size() - 1) * ls;
-    const float left = x - w / 2 + (w - widest) * float(org % 3) / 2;
-    float top = y - h / 2 + (h - tall) * float(org / 3) / 2;
-    const int each = align ? align - 1 : org % 3;
-    const float kx = sx / 25, font_w = float(::font_w), font_h = float(::font_h);
-    const SDL_FColor cs[4] = {c, c, c, c};
-    for (const auto &l : lines) {
-        float at = left + (widest - width(l, sx)) * float(each) / 2;
-        for (int ch : l) {
-            const auto g = glyphs.find(ch);
-            if (g == glyphs.end()) continue;
-            const Glyph &q = g->second;
-            if (q.wide) {
-                const float gx = at + float(q.left) * kx, gw = float(q.wide) * kx, u = float(q.x), v = float(q.y);
-                const float uv[8] = {u / font_w, v / font_h, (u + float(q.wide)) / font_w, v / font_h,
-                                     u / font_w, (v + 30) / font_h, (u + float(q.wide)) / font_w, (v + 30) / font_h};
-                quad(named["font"], {{gx, top}, {gx + gw, top}, {gx, top + sy}, {gx + gw, top + sy}}, uv, cs, a);
-            }
-            at += float(q.advance) * kx;
-        }
-        top += sy + ls;
-    }
-}
-
-using Words = std::map<std::string, std::string>; // what each of a layout's texts says
-void draw(const std::string &name, At at, const Words &words = {}) {
-    const Layout &l = layouts[name];
-    for (const Item &i : l.items) {
-        if (!i.kind) {
-            const Quad &q = l.quads[size_t(i.at)];
-            const float x = at.x + q.x, y = at.y + q.y;
-            quad(q.tex, {{x, y}, {x + q.w, y}, {x, y + q.h}, {x + q.w, y + q.h}}, q.uv, q.c, q.a * at.a);
-        } else {
-            const Text &t = l.texts[size_t(i.at)];
-            const auto w = words.find(t.name);
-            if (w != words.end()) write(w->second, at.x + t.x, at.y + t.y, t.w, t.h, t.org, t.align, t.sx, t.sy, t.ls, t.c, t.a * at.a);
-        }
-    }
-}
 
 // ---- sound: the console's own, from the user's files
 
@@ -365,7 +227,7 @@ std::vector<Button> dialog_buttons() {
     return {{"", no[ask], 160, 120, [] { notice = 3, notice_frame = 0; }, "cancel"}, {"", yes[ask], 160, 120, [] { notice = 2, notice_frame = 0; }, "button"}};
 }
 std::string notice_text() {
-    if (ask == INSTALL) return "¿Quieres instalar la consola?\n\nEsto puede tardar entre 10 y 40\nminutos, según tu PC.";
+    if (ask == INSTALL) return "¿Quieres instalar la consola?\n\nEsto puede tardar entre 3 y 15\nminutos, según tu PC.";
     if (ask == SPACE) return "No hay espacio suficiente\nen ese disco.\n\nHacen falta 8 GB libres.";
     if (ask == WRITE) return "No se puede guardar en\nesa carpeta.\n\nElige otra.";
     if (ask == LONG) return "La ruta de la carpeta es\ndemasiado larga.\n\nElige otra más corta.";
@@ -420,7 +282,7 @@ void lower(int p, At at) {
     if (p == WHERE) write("Espacio necesario: 8 GB", at.x, at.y - 28, 300, 24, 4, 0, 17.5f, 21, 0, orange, at.a);
     if (p == ACCOUNT) write("Opcional: usa los datos de tu\npropia Nintendo 3DS para la Lista\nde amigos y tu Nintendo Network ID.\nPuedes añadirlos más tarde.", at.x, at.y - 58, 306, 100, 4, 2, 17.5f, 21, 0, ink, at.a);
     if (p == ACCOUNT_FILES) list("Datos de tu consola", {{"Clave de amigo", !identity.seed.empty()}, {"Número de serie", !identity.serial.empty()}, {"Certificado", !identity.certificate.empty() || !identity.otp.empty()}, {"Identificador (OTP)", !identity.otp.empty()}});
-    if (p == READY) write("La consola ya está lista.\n\nJuegos de 3DS: ponlos en sdmc\\cias\ny ábrelos con FBI.\nJuegos de DS: ponlos en\nsdmc\\roms\\nds.", at.x, at.y - 22, 306, 150, 4, 2, 18.75f, 22.5f, 0, ink, at.a);
+    if (p == READY) write("La consola ya está lista.\n\nJuegos de 3DS: ponlos en sdmc\\cias\ny ábrelos con FBI.\nJuegos de DS: ponlos en\nsdmc\\roms\\nds.\n\nLos demás programas se preparan\nsolos mientras la usas.", at.x, at.y - 20, 306, 190, 4, 2, 16.25f, 19.5f, 0, ink, at.a);
     const auto all = buttons(p);
     for (size_t i = 0; i < all.size(); i++) {
         const Button &b = all[i];

@@ -9,7 +9,7 @@ inline const std::string &tr(const std::string &s) {
     struct Others { std::string is[3]; };
     static const std::map<std::string, Others> all = {
         {"Seguir", {{"Next", "Suite", "Próximo"}}},
-        {"¿Quieres instalar la consola?\n\nEsto puede tardar entre 10 y 40\nminutos, según tu PC.", {{"Install the system?\n\nThis may take 10 to 40 minutes,\ndepending on your PC.", "Installer la console ?\n\nCela peut prendre de 10 à 40\nminutes, selon votre PC.", "Instalar o console?\n\nIsso pode levar de 10 a 40\nminutos, conforme o seu PC."}}},
+        {"¿Quieres instalar la consola?\n\nEsto puede tardar entre 3 y 15\nminutos, según tu PC.", {{"Install the system?\n\nThis may take 3 to 15 minutes,\ndepending on your PC.", "Installer la console ?\n\nCela peut prendre de 3 à 15\nminutes, selon votre PC.", "Instalar o console?\n\nIsso pode levar de 3 a 15\nminutos, conforme o seu PC."}}},
         {"No hay espacio suficiente\nen ese disco.\n\nHacen falta 8 GB libres.", {{"There is not enough space\non that drive.\n\n8 GB must be free.", "Il n'y a pas assez d'espace\nsur ce disque.\n\nIl faut 8 Go libres.", "Não há espaço suficiente\nnesse disco.\n\nSão necessários 8 GB livres."}}},
         {"No se puede guardar en\nesa carpeta.\n\nElige otra.", {{"Nothing can be saved\nin that folder.\n\nChoose another one.", "Impossible d'enregistrer\ndans ce dossier.\n\nChoisissez-en un autre.", "Não é possível salvar\nnessa pasta.\n\nEscolha outra."}}},
         {"La ruta de la carpeta es\ndemasiado larga.\n\nElige otra más corta.", {{"The folder's path\nis too long.\n\nChoose a shorter one.", "Le chemin du dossier\nest trop long.\n\nChoisissez-en un plus court.", "O caminho da pasta é\nlongo demais.\n\nEscolha um mais curto."}}},
@@ -80,10 +80,10 @@ inline const std::string &tr(const std::string &s) {
         {"Preparando los programas...", {{"Preparing the software...", "Préparation des logiciels...", "Preparando os programas..."}}},
         {"Instalando FBI...", {{"Installing FBI...", "Installation de FBI...", "Instalando o FBI..."}}},
         {"No apagues el PC.", {{"Do not turn off the PC.", "N'éteignez pas le PC.", "Não desligue o PC."}}},
-        {"La consola ya está lista.\n\nJuegos de 3DS: ponlos en sdmc\\cias\ny ábrelos con FBI.\nJuegos de DS: ponlos en\nsdmc\\roms\\nds.",
-         {{"The system is ready.\n\n3DS games: put them in sdmc\\cias\nand open them with FBI.\nDS games: put them in\nsdmc\\roms\\nds.",
-           "La console est prête.\n\nJeux 3DS : dans sdmc\\cias,\npuis ouvrez-les avec FBI.\nJeux DS : dans\nsdmc\\roms\\nds.",
-           "O console está pronto.\n\nJogos de 3DS: em sdmc\\cias,\ne abra-os com o FBI.\nJogos de DS: em\nsdmc\\roms\\nds."}}},
+        {"La consola ya está lista.\n\nJuegos de 3DS: ponlos en sdmc\\cias\ny ábrelos con FBI.\nJuegos de DS: ponlos en\nsdmc\\roms\\nds.\n\nLos demás programas se preparan\nsolos mientras la usas.",
+         {{"The system is ready.\n\n3DS games: put them in sdmc\\cias\nand open them with FBI.\nDS games: put them in\nsdmc\\roms\\nds.\n\nThe other programs get ready\nby themselves while you use it.",
+           "La console est prête.\n\nJeux 3DS : dans sdmc\\cias,\npuis ouvrez-les avec FBI.\nJeux DS : dans\nsdmc\\roms\\nds.\n\nLes autres programmes se préparent\ntout seuls pendant ce temps.",
+           "O console está pronto.\n\nJogos de 3DS: em sdmc\\cias,\ne abra-os com o FBI.\nJogos de DS: em\nsdmc\\roms\\nds.\n\nOs outros programas são preparados\nsozinhos enquanto você o usa."}}},
         {"Nintendo DS y DSi", {{"Nintendo DS and DSi", "Nintendo DS et DSi", "Nintendo DS e DSi"}}},
         {"Tus archivos de una\nNintendo DS o Nintendo DSi.", {{"Your files from a\nNintendo DS or Nintendo DSi.", "Vos fichiers d'une\nNintendo DS ou Nintendo DSi.", "Seus arquivos de um\nNintendo DS ou Nintendo DSi."}}},
         {"BIOS de Nintendo DS", {{"Nintendo DS BIOS", "BIOS de Nintendo DS", "BIOS do Nintendo DS"}}},

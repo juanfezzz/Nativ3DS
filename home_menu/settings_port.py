@@ -530,7 +530,7 @@ YES_NO = ('port_no', 'port_yes')
 SMALL = 'top_nnid'  # in smaller letters
 MESSAGES = {  # label: (its style, in English, French, Portuguese, Spanish)
     'port_tab': (BUTTON, 'Port\nsettings', 'Options\ndu port', 'Opções\ndo port', 'Opciones\ndel port'),
-    'port_title': (TITLE, 'Port settings', 'Options du port', 'Opções do port', 'Opciones del port'),
+    'port_title': (TITLE, 'Port options', 'Options du port', 'Opções do port', 'Opciones del port'),
     'port_comm': (COMMENT, 'Settings that only this PC\nversion has.', 'Les réglages propres à\ncette version PC.', 'Ajustes que só esta versão\npara PC tem.', 'Ajustes que solo tiene\nesta versión para PC.'),
     'port_yes': (RADIO, 'Yes', 'Oui', 'Sim', 'Sí'),
     'port_no': (RADIO, 'No', 'Non', 'Não', 'No'),

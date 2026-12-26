@@ -1,5 +1,5 @@
 #pragma once
-// What tells one module of HomeMenu3DS apart from another (module.cpp is the same in all of them): the
+// What tells one module of Nativ3DS apart from another (module.cpp is the same in all of them): the
 // title it runs, its own services and what the host's notices mean to it.
 #include "module_api.h"
 

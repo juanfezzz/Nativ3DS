@@ -1,5 +1,5 @@
 // The LCD framebuffers filled when the guest's CPU reads them (lcd_readback.cpp), with the host's
-// picture of the screen. LcdRequest is shared with HomeMenu3DS.exe through the SDL global property
+// picture of the screen. LcdRequest is shared with Nativ3DS.exe through the SDL global property
 // home.lcd_request (plain C: nothing from C++ crosses between the modules).
 #pragma once
 

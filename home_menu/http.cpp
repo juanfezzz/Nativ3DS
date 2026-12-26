@@ -172,7 +172,7 @@ struct Http : Service {
     // sends the request and waits for the response headers; false on failure
     bool begin(Context &c) {
         if (!session.h)
-            session.h = WinHttpOpen(L"Mozilla/5.0 (Nintendo 3DS; Mobile; rv:10.0) HomeMenu3DS", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+            session.h = WinHttpOpen(L"Mozilla/5.0 (Nintendo 3DS; Mobile; rv:10.0) Nativ3DS", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                                     WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
         if (!session.h) return false;
         std::wstring url = wide(c.url);
@@ -210,7 +210,7 @@ struct Http : Service {
         for (const auto &[name, value] : c.headers) headers += wide(name) + L": " + wide(value) + L"\r\n";
         std::vector<uint8_t> body = c.post;
         if (!c.fields.empty() && c.post_type == 1) {
-            const std::string boundary = "----HomeMenu3DSBoundary7d93b1c4";
+            const std::string boundary = "----Nativ3DSBoundary7d93b1c4";
             std::string m;
             for (const auto &[name, value] : c.fields)
                 m += "--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n";

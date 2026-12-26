@@ -1,4 +1,4 @@
-// A recompiled system title as a module (src/module_api.h) of HomeMenu3DS.exe (host_main.cpp): the
+// A recompiled system title as a module (src/module_api.h) of Nativ3DS.exe (host_main.cpp): the
 // same in each one; what is the program's own is in program.h (HomeMenuCore.dll: menu_program.cpp,
 // ManualApplet.dll: manual_program.cpp).
 #include "module_api.h"

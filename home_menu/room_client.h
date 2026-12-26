@@ -2,7 +2,7 @@
 // A program's place in the local wireless room (room_protocol.h): local_play.cpp (nwm::UDS) puts
 // its frames on the air through it. One per module; its thread keeps the ENet connection.
 // The room: room_address= in userdata/settings.ini (host or host:port; HOME_ROOM overrides it),
-// by default the one this PC's HomeMenu3DS opens (127.0.0.1:24872); room_password=, room_nickname=.
+// by default the one this PC's Nativ3DS opens (127.0.0.1:24872); room_password=, room_nickname=.
 #include "room_protocol.h"
 
 #include <string>

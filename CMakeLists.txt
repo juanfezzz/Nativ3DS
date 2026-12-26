@@ -2,7 +2,7 @@
 # (or build.cmd) prepares and configures it in build/home-menu.
 cmake_minimum_required(VERSION 3.24)
 set(CMAKE_TRY_COMPILE_CONFIGURATION Release)
-project(HomeMenu3DS LANGUAGES C CXX)
+project(Nativ3DS LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

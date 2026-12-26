@@ -1,5 +1,5 @@
 // titles/<title id>.dll: an installed title (tools/install_cia.py), recompiled to C with Clockwork's
-// recomp as the HOME Menu itself is (home_menu/install_title.ps1), run natively in HomeMenu3DS's window
+// recomp as the HOME Menu itself is (home_menu/install_title.ps1), run natively in Nativ3DS's window
 // The same file for every title: TITLE_ID comes from CMake. As an application it has the
 // runtime's own APT (hle/apt.cpp), the one a title run by itself has.
 #include "plugins.h"

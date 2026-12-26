@@ -8,6 +8,8 @@ payload.bin: "NATIV3DS", then blocks (packed size, size: two little-endian u32; 
 0. Unpacked one after another they are the files: u16 length of the path (UTF-8, "/"), the path, u64 size, the bytes.
 """
 import ctypes
+import json
+import urllib.request
 import re
 import shutil
 import struct
@@ -85,7 +87,7 @@ def sources():
 
 
 def program():
-    copy(BUILT / 'HomeMenu3DS.exe', 'Nativ3DS.exe')
+    copy(BUILT / 'Nativ3DS.exe', 'Nativ3DS.exe')
     for name in ('HomeFriends.dll', 'InstallCia.exe'):
         copy(BUILT / name, name)
     copy('build/upstream/SDL3-3.4.0/lib/x64/SDL3.dll', 'SDL3.dll')
@@ -95,6 +97,16 @@ def program():
         copy(f'extracted/{name}', name)
     copy('dist/amiibo-list.txt', 'amiibo-list.txt')
     copy('dist/PantallaTactil.apk', 'PantallaTactil.apk')  # phone/build.ps1
+    copy('VERSION', 'version.txt')
+    # what Discord shows of a game: numbers to recognise it by, for a picture on VGMuseum's page, and the names of those
+    # in Nativ3DS' own Discord application. No picture goes in the installer
+    if (ROOT / 'dist/discord-icons.txt').exists():
+        application = re.search(r'DISCORD_APPLICATION = "(\d+)"', (ROOT / 'home_menu/host_main.cpp').read_text(encoding='utf-8'))[1]
+        ask = urllib.request.Request(f'https://discord.com/api/v10/oauth2/applications/{application}/assets', headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(ask, timeout=30) as answer:
+            names = sorted(a['name'] for a in json.load(answer))
+        prints = [line for line in (ROOT / 'dist/discord-icons.txt').read_text().splitlines() if not line.startswith('=')]
+        (STAGE / 'discord-icons.txt').write_text('\n'.join(prints + [f'= {n}' for n in names]) + '\n', encoding='ascii')
     copy('dist/licenses', 'licenses')
     copy('build/p/melonDS/LICENSE', 'licenses/GPL-3.0.txt')
     (KIT.parent / 'licenses/SystemArchives.txt').replace(KIT.parent / 'licenses/GPL-2.0.txt')

@@ -1,4 +1,4 @@
-"""Installs a .cia for the HOME Menu (HomeMenu3DS) in <dist>/nand/title/<title id>/, decrypted:
+"""Installs a .cia for the HOME Menu (Nativ3DS) in <dist>/nand/title/<title id>/, decrypted:
 
     content.cxi   the program (content 0), its NCCH without encryption: what is recompiled and run (home_menu/install_title.ps1)
     manual.cfa    its e-manual (content 1), if it has one: what the Instruction Manual opens

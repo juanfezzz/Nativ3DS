@@ -107,7 +107,7 @@ public:
             text(10, line, t, int(i) == at ? RED : WHITE);
             line += 11;
         }
-        text(410, 10, "Booted from SD via HomeMenu3DS", YELLOW);
+        text(410, 10, "Booted from SD via Nativ3DS", YELLOW);
         line = 32;
         const std::string about = options[size_t(at)].about;
         for (size_t a = 0; a <= about.size(); line += 11) {

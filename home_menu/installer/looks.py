@@ -2,6 +2,9 @@
 draws and plays them (installer.cpp). Run on the user's PC, with nothing but their files.
 
     python looks.py --titles <nand>/title [--keys aes_keys.txt] --out <folder>
+    python looks.py --dialog <HOME Menu's romfs> --font <home-menu-font.bcfnt> --out <folder>
+
+The second: only the HOME Menu's own dialog, for the notice the host shows where the menu isn't (preparing_popup.h).
 
 It writes screens.txt (layouts as rectangles: L a layout, Q a piece, T a text's place, B what can be touched, G a letter,
 N a picture's name), t<n>.rgba and sounds.bcsar.
@@ -47,13 +50,20 @@ def of_the_console(titles, keys, work):
 
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--titles', type=Path, required=True)
+ap.add_argument('--titles', type=Path)
+ap.add_argument('--dialog', type=Path)
+ap.add_argument('--font', type=Path)
 ap.add_argument('--keys')
 ap.add_argument('--out', type=Path, required=True)
 a = ap.parse_args()
-OUT = a.out
+OUT, a_dialog = a.out, a.dialog
 OUT.mkdir(parents=True, exist_ok=True)
-with tempfile.TemporaryDirectory() as work:
+if a.dialog:
+    D = {Path(name).name: (archive, file) for archive in ('sequence_LZ.bin', 'dialog_LZ.bin', 'progbar_LZ.bin', 'waiticon_LZ.bin')
+         for name, file in unpack(lz11((a.dialog / archive).read_bytes())).items()}
+    LETTERS = a.font.read_bytes()
+else:
+  with tempfile.TemporaryDirectory() as work:
     D, LETTERS, SOUNDS = of_the_console(a.titles, a.keys, Path(work))
     shutil.copyfile(SOUNDS, OUT / 'sounds.bcsar')
 
@@ -164,6 +174,49 @@ def tex(m,T):
     mu,mv=wrap&3==2,wrap>>2==2
     MIR[(n,b,w,wrap)]=(mu,mv)
     k=save((n,b,w,wrap),W*(1+mu),Hh*(1+mv),bytes(o),(1 if wrap&3 else 0)|(4 if wrap>>2 else 0)); MIR[k]=(mu,mv); return k
+def combined(m,T,w,h,uvs,cs): # two textures mixed by the material's own combiner stages, as the GPU does: a picture of the pane, 2 pixels to one
+    col=m[1]; W,H=2*w,2*h; px=bytearray(); units=[]; seen={}
+    for i,(n,a,b) in enumerate(m[3]):
+        tw,th,p=raw(T[n]); units.append((tw,th,p,a&3,b&3,uvs[m[5][4*i+1]]))
+    def coordinate(i,n,wrap):
+        if wrap==0: return min(max(i,0),n-1)
+        if wrap==1: return i%n
+        i%=2*n; return i if i<n else 2*n-1-i
+    @functools.lru_cache(None) # the pattern repeats and the edges stretch: few different ones
+    def sample(i,u,v):
+        tw,th,p,ws,wt,_=units[i]
+        x0,y0=int(u//1),int(v//1); fx,fy=u-x0,v-y0; r=[0]*4
+        for dx,dy,k in((0,0,(1-fx)*(1-fy)),(1,0,fx*(1-fy)),(0,1,(1-fx)*fy),(1,1,fx*fy)):
+            q=(coordinate(y0+dy,th,wt)*tw+coordinate(x0+dx,tw,ws))*4
+            for c in range(4): r[c]+=p[q+c]*k/255
+        return r
+    def place(i,x,y): # in its texture's pixels; past the edge of one that isn't repeated, the edge
+        tw,th,_,ws,wt,uv=units[i]; u=(uv[0]*(1-x)+uv[2]*x)*tw-.5; v=(uv[1]*(1-y)+uv[5]*y)*th-.5
+        if ws==0: u=min(max(u,0),tw-1)
+        if wt==0: v=min(max(v,0),th-1)
+        return round(u,4),round(v%th if wt==1 else v,4)
+    def mix(mode,a,b,c):
+        v=a if mode==0 else a*b if mode==1 else a+b if mode==2 else a+b-.5 if mode==3 else a*c+b*(1-c) if mode==4 else a-b if mode==5 else (a+b)*c if mode==6 else a*b+c
+        return min(max(v,0),1)
+    stages=[struct.unpack('<IIBBBB',bytes.fromhex(t))[:3] for t in m[6]]; colours=[[v/255 for v in c] for c in col]
+    corner=[[v/255 for v in bytes.fromhex(c)] for c in cs]
+    for y in range(H):
+        for x in range(W):
+            fx,fy=(x+.5)/W,(y+.5)/H; at_=tuple(place(i,fx,fy) for i in range(len(units))); key=at_,y if cs[0]!=cs[2] else 0
+            if key in seen: px+=seen[key]; continue
+            t=[sample(i,*p) for i,p in enumerate(at_)]
+            light=[(corner[0][c]*(1-fx)+corner[1][c]*fx)*(1-fy)+(corner[2][c]*(1-fx)+corner[3][c]*fx)*fy for c in range(4)]
+            now=light; kept=colours[0]
+            for rgb,alpha,k in stages: # sources: textures, 4 a constant, 5 the pane's colours, 6 the stage before, 7 what was kept
+                def source(n,k): return t[n] if n<len(t) else colours[k] if n==4 else light if n==5 else now if n==6 else kept
+                three=[]; one=[]
+                for i in range(3):
+                    s=source(rgb>>4*i&15,k&15); o=rgb>>12+4*i&15; v=s[:3] if o<2 else [s[(3,0,1,2)[o//2-1]]]*3; three.append([1-q for q in v] if o&1 else v)
+                    s=source(alpha>>4*i&15,k>>4); o=alpha>>12+4*i&15; v=s[(3,0,1,2)[o//2]]; one.append(1-v if o&1 else v)
+                before=now; now=[mix(rgb>>24&15,*(three[i][c] for i in range(3))) for c in range(3)]+[mix(alpha>>24&15,*one)]
+                kept=(before if rgb>>30&1 else kept)[:3]+[(before if alpha>>30&1 else kept)[3]]
+            seen[key]=bytes(round(v*255) for v in now); px+=seen[key]
+    return save(('combined',m[0],w,h,tuple(col[0]),tuple(col[1]),tuple(m[3])),W,H,bytes(px))
 def at(ks,f,ct):
     if ct==1:
         v=ks[0][1]
@@ -218,7 +271,11 @@ def export(name,out=None,anim=None,frame=0,show=(),hide=(),only=None,mats=None,s
             if t=='bnd1': L.append('B %g %g %g %g'%(x+lx*sx,y+ty*sy,w*sx,h*sy)); continue
             if t=='pic1':
                 m,n=struct.unpack_from('<HH',b,0x5c); uv=struct.unpack_from('<8f',b,0x60) if n else (0,0,1,0,0,1,1,1)
-                quad(m,lx,ty,w,h,uv,[b[0x4c+4*i:0x50+4*i].hex() for i in range(4)])
+                cs=[b[0x4c+4*i:0x50+4*i].hex() for i in range(4)]
+                if a_dialog and M[m][6] and len(M[m][3])>1:
+                    k=combined(M[m],T,round(w),round(h),[struct.unpack_from('<8f',b,0x60+32*i) for i in range(n)],cs)
+                    L.append('Q %d %g %g %g %g 0 0 1 0 0 1 1 1 %s %g'%(k,x+lx*sx,y+ty*sy,w*sx,h*sy,' '.join(['ffffffff']*4),a))
+                else: quad(m,lx,ty,w,h,uv,cs)
             if t=='wnd1':
                 co,fo=struct.unpack_from('<II',b,0x60); cs=[b[co+4*i:co+4+4*i].hex() for i in range(4)]; m,n=struct.unpack_from('<HH',b,co+16)
                 uv=struct.unpack_from('<8f',b,co+20) if n else (0,0,1,0,0,1,1,1)
@@ -231,33 +288,37 @@ def export(name,out=None,anim=None,frame=0,show=(),hide=(),only=None,mats=None,s
             if t=='txt1':
                 m,=struct.unpack_from('<H',b,0x50); org2,la=b[0x54],b[0x55]; ssx,ssy,cs,ls=struct.unpack_from('<4f',b,0x64)
                 c=M[m][1][1]; L.append('T %s %g %g %g %g %d %d %g %g %g %02x%02x%02x %g'%(nm,x+(lx+w/2)*sx,y+(ty+h/2)*sy,w,h,org2,la,ssx,ssy,ls,*c[:3],a))
-export('Bg_D_00'); export('Bg_U_00')
-# the buttons: as they are, pressed (.on) and let go, still lit (.lit), as their own animations leave them
-for b in('B_L','B_M','B_S'):
-    if b+'_Select.bclan' in D: export(b,b,b+'_Select',0); export(b,b+'.on',b+'_Select',1); export(b,b+'.lit',b+'_Decide',5)
-export('T_OnOff','T_OnOff','T_OnOff_Select',0,hide=('Null_Decide',)); export('T_OnOff','T_OnOff.on','T_OnOff_Select',1,hide=('Null_Decide',))
-for f in range(16): export('T_OnOff',f'T_OnOff.set{f}','T_OnOff_Decide',f,show=('Null_Decide',) if f else (),hide=() if f else ('Null_Decide',)) # its brackets closing in
-# those at the foot
-for n,l,o in(('left','Base_D_01',('Picture_00','Bounding_00')),('right','Base_D_01',('Picture_01','Bounding_01')),('whole','TopBase_D_00',None)):
-    a='Base_D_02'
-    export(l,'Foot.'+n,a+'_Select',0,only=o); export(l,'Foot.'+n+'.on',a+'_Select',1,only=o); export(l,'Foot.'+n+'.lit',a+'_Decide',5,only=o)
-export('CommonBG_U_00',show=('Null_00',)); export('TopText_U_00'); export('TextBG_U_00'); export('MessageOnly_D_00'); export('Btn2Text_D_00',show=('Null_00',))
-export('Dialog_D_02'); export('Dialog_D_02','Dialog_D_02.0','Dialog_D_02_Select',1,side='_00'); export('Dialog_D_02','Dialog_D_02.1','Dialog_D_02_Select',1,side='_01')
-export('Dialog_D_05',hide=('P_ProgBar',)); export('DlgMask_D_00','DlgMask_D_00','DlgMask_D_00_FadeIn',20)
-# the shine that crosses the large icon now and then (IconLoop, its frames 360 to 385)
-wi_,hi_,ic=raw('IconTop.bclim'); wr,hr,rf=raw('IconTopReflex.bclim')
-sh=bytearray(); shines=max(rf[0::4])
-for f in range(26):
-    t=-1+2*(3*(f/25)**2-2*(f/25)**3)
-    for y in range(hi_):
-        v=(y+.5)/hi_+t
-        for x in range(wi_):
-            q=(min(hr-1,int(v*hr))*wr+min(wr-1,int((x+.5)/wi_*wr)))*4 if 0<=v<1 else -1; r=(max(rf[q],rf[q+1]) if shines else rf[q+3]) if q>=0 else 0
-            r=int(r*.3); sh+=bytes((r,r,int(r*.85),ic[(y*wi_+x)*4+3]))
-L.append('N shine %d'%save('shine',wi_,hi_*26,bytes(sh),16))
-w_,h_,c_=raw('CTR.bclim');  L.append('N console %d'%save('console',w_,h_,c_))
-for k in sorted(D):
-    if k.startswith('Icon') and k.endswith('.bclyt') : export(k[:-6])
+if a.dialog: # its window with one button (as it is, and pressed), and the text over the bar
+    export('Dlg_A_D_01', 'window', 'Dlg_A_D_02_Select', 0, side='_00'); export('Dlg_A_D_01', 'window.on', 'Dlg_A_D_02_Select', 1, side='_00')
+    export('DlgProgBar_00', 'progress')
+else:
+    export('Bg_D_00'); export('Bg_U_00')
+    # the buttons: as they are, pressed (.on) and let go, still lit (.lit), as their own animations leave them
+    for b in('B_L','B_M','B_S'):
+        if b+'_Select.bclan' in D: export(b,b,b+'_Select',0); export(b,b+'.on',b+'_Select',1); export(b,b+'.lit',b+'_Decide',5)
+    export('T_OnOff','T_OnOff','T_OnOff_Select',0,hide=('Null_Decide',)); export('T_OnOff','T_OnOff.on','T_OnOff_Select',1,hide=('Null_Decide',))
+    for f in range(16): export('T_OnOff',f'T_OnOff.set{f}','T_OnOff_Decide',f,show=('Null_Decide',) if f else (),hide=() if f else ('Null_Decide',)) # its brackets closing in
+    # those at the foot
+    for n,l,o in(('left','Base_D_01',('Picture_00','Bounding_00')),('right','Base_D_01',('Picture_01','Bounding_01')),('whole','TopBase_D_00',None)):
+        a='Base_D_02'
+        export(l,'Foot.'+n,a+'_Select',0,only=o); export(l,'Foot.'+n+'.on',a+'_Select',1,only=o); export(l,'Foot.'+n+'.lit',a+'_Decide',5,only=o)
+    export('CommonBG_U_00',show=('Null_00',)); export('TopText_U_00'); export('TextBG_U_00'); export('MessageOnly_D_00'); export('Btn2Text_D_00',show=('Null_00',))
+    export('Dialog_D_02'); export('Dialog_D_02','Dialog_D_02.0','Dialog_D_02_Select',1,side='_00'); export('Dialog_D_02','Dialog_D_02.1','Dialog_D_02_Select',1,side='_01')
+    export('Dialog_D_05',hide=('P_ProgBar',)); export('DlgMask_D_00','DlgMask_D_00','DlgMask_D_00_FadeIn',20)
+    # the shine that crosses the large icon now and then (IconLoop, its frames 360 to 385)
+    wi_,hi_,ic=raw('IconTop.bclim'); wr,hr,rf=raw('IconTopReflex.bclim')
+    sh=bytearray(); shines=max(rf[0::4])
+    for f in range(26):
+        t=-1+2*(3*(f/25)**2-2*(f/25)**3)
+        for y in range(hi_):
+            v=(y+.5)/hi_+t
+            for x in range(wi_):
+                q=(min(hr-1,int(v*hr))*wr+min(wr-1,int((x+.5)/wi_*wr)))*4 if 0<=v<1 else -1; r=(max(rf[q],rf[q+1]) if shines else rf[q+3]) if q>=0 else 0
+                r=int(r*.3); sh+=bytes((r,r,int(r*.85),ic[(y*wi_+x)*4+3]))
+    L.append('N shine %d'%save('shine',wi_,hi_*26,bytes(sh),16))
+    w_,h_,c_=raw('CTR.bclim');  L.append('N console %d'%save('console',w_,h_,c_))
+    for k in sorted(D):
+        if k.startswith('Icon') and k.endswith('.bclyt') : export(k[:-6])
 # progress bar: 16 positions of its stripes, and the empty one
 _,_,al=raw('ProgBarMask.bclim'); _,_,st_=raw('ProgBar.bclim')
 def mask(x,y):

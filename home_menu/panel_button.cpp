@@ -135,7 +135,7 @@ int home_panel_button(Ctx *ctx) {
     if (!layout) return 1;
     const Ctx before = *ctx;
     const uint32_t sp = (ctx->r[13] - 0x100) & ~7u;
-    const std::string text = spanish() ? "Opciones del port" : "Port settings";
+    const std::string text = spanish() ? "Opciones del port" : "Port options";
     for (const uint32_t pane : PANES) {
         for (uint32_t i = 0; i < 0x20; i += 4) wr32(sp + i, 0);
         for (uint32_t i = 0; i <= text.size(); i++) wr16(sp + 0x20 + 2 * i, uint8_t(text.c_str()[i]));

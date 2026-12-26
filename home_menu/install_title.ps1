@@ -4,7 +4,7 @@
 #   3. Clockwork's recomp turns it into C: generated/titles/<id>/. It is upstream's with what games
 #      need beyond it (home_menu/prepare_recomp.py: build/tools/recomp-titles.exe; the HOME Menu keeps
 #      its own), and setjmp/longjmp as coroutines go through fibers (home_menu/coroutines.py)
-#   4. that C is built as a module of HomeMenu3DS (title_program.cpp, target title_<id>) and copied
+#   4. that C is built as a module of Nativ3DS (title_program.cpp, target title_<id>) and copied
 #      as <dist>/titles/<id>.dll; the menu lists the title and "Abrir" runs it in its window.
 # An update (.cia of category 0004000e) installs next to its game (nand/title/<game>/update.cxi): the
 # game is then recompiled from the update's code, and native-update there says its module has it.

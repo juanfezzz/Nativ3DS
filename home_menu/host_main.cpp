@@ -1,4 +1,4 @@
-// HomeMenu3DS.exe: the window, its GPU device and the sound device, for modules (src/module_api.h)
+// Nativ3DS.exe: the window, its GPU device and the sound device, for modules (src/module_api.h)
 // that run in it: the HOME Menu, and the applets it starts, one at a time; when one ends, it is
 // unloaded and the next one loaded in the same window, which keeps the last picture until there is a
 // new one. And the application the menu starts, which takes the window while the menu stands still;
@@ -670,7 +670,7 @@ const char *application_title(const Program *p) {
     return id.name.empty() ? "Nativ3DS" : id.name.c_str();
 }
 
-// the logo in the program's resources (HomeMenu3DS.rc), at the sizes Windows asks for
+// the logo in the program's resources (Nativ3DS.rc), at the sizes Windows asks for
 void show_logo() {
     HWND hwnd = HWND(SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
     if (!hwnd) return;
@@ -682,17 +682,39 @@ void show_logo() {
     if (small) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, LPARAM(small));
 }
 
-// the logo's name among the Discord application's pictures (Art Assets): discord_logo=, "3ds" by default
+// Nativ3DS' own Discord application, for everybody (the number is public: it is how Discord names one). With
+// discord_client_id= in userdata/settings.ini, the user's own one, whose pictures are theirs
+constexpr const char *DISCORD_APPLICATION = "1579937398182121667";
+// the pictures it has, by name: the lines "= <name>" of discord-icons.txt (installer/make_kit.py asks Discord)
+bool discord_has(const std::string &name) {
+    static const std::vector<std::string> names = [] {
+        std::vector<std::string> n;
+        std::ifstream f(program_directory() / "discord-icons.txt");
+        for (std::string line; std::getline(f, line);) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line.starts_with("= ")) n.push_back(line.substr(2));
+        }
+        return n;
+    }();
+    return std::find(names.begin(), names.end(), name) != names.end();
+}
+bool own_discord() {
+    static const bool own = !user_setting("discord_client_id").empty();
+    return own;
+}
+std::string discord_application() { return own_discord() ? user_setting("discord_client_id") : DISCORD_APPLICATION; }
+
+// the logo's name among the application's pictures (Art Assets): discord_logo=
 std::string discord_logo() {
     static const std::string name = [] {
         std::string n = user_setting("discord_logo");
-        return n.empty() ? std::string("3ds") : n;
+        return !n.empty() ? n : !own_discord() && discord_has("nativ3ds") ? std::string("nativ3ds") : std::string("3ds");
     }();
     return name;
 }
 
 // The picture Discord shows for a title: its icon on VGMuseum's page of 3DS icons, found by its print
-// if there is a discord-icons.txt here (8x8 cells of mean RGB of each; it isn't published). Those
+// if there is a discord-icons.txt here (8x8 cells of mean RGB of each, no picture). Those
 // that match differ by under 2 in a cell on average, the next by over 20: up to 8 counts. One that
 // isn't on that page (the console's own programs, homebrew, other editions) goes by its title id: a
 // picture to upload once to the Discord application, which is written here the first time, from its
@@ -701,7 +723,11 @@ std::string discord_image(const title_identity::Identity &id, uint64_t title) {
     if (id.rgba.empty()) return discord_logo();
     char own[17];
     std::snprintf(own, sizeof own, "%016llx", (unsigned long long)title);
+    // discord_icons=https://.../{id}.png: pictures on the user's own page, by title id
+    if (std::string url = user_setting("discord_icons"); url.starts_with("https://") && url.find("{id}") != std::string::npos)
+        return url.replace(url.find("{id}"), 4, own);
     auto by_id = [&] {
+        if (!own_discord()) return discord_has(own) ? std::string(own) : discord_logo();
         const auto folder = program_directory() / "discord-icons";
         const auto file = folder / (std::string(own) + ".png");
         std::error_code ec;
@@ -728,7 +754,7 @@ std::string discord_image(const title_identity::Identity &id, uint64_t title) {
         std::ifstream f(program_directory() / "discord-icons.txt");
         for (std::string line; std::getline(f, line);) {
             const size_t space = line.find(' ');
-            if (space == std::string::npos || line.size() < space + 1 + 384) continue;
+            if (line[0] == '=' || space == std::string::npos || line.size() < space + 1 + 384) continue;
             std::array<uint8_t, 192> p{};
             for (size_t i = 0; i < 192; ++i) p[i] = uint8_t(std::stoi(line.substr(space + 1 + 2 * i, 2), nullptr, 16));
             prints.emplace_back(std::atoi(line.c_str()), p);
@@ -2173,7 +2199,7 @@ const std::vector<PortOption> &port_options() {
          }},
         {"discord", [] { return int(user_setting("discord") != "0"); }, [](int i) {
              write_line(user_settings_file(), "discord", i ? "1" : "0");
-             if (i) discord_presence::start(user_setting("discord_client_id"), [](const char *line) { log("%s", line); });
+             if (i) discord_presence::start(discord_application(), [](const char *line) { log("%s", line); });
              discord_presence::show(i);
          }},
         {"volume", [] { return rosalina::settings.volume < 0 ? 0 : 4 - (rosalina::settings.volume + 12) / 25; }, [](int i) { // the same as Rosalina's
@@ -2353,7 +2379,7 @@ void open_window() {
     show_logo();
     // Discord: discord_client_id= in userdata/settings.ini (discord=0 turns it off)
     if (user_setting("discord") != "0")
-        discord_presence::start(user_setting("discord_client_id"), [](const char *line) { log("%s", line); });
+        discord_presence::start(discord_application(), [](const char *line) { log("%s", line); });
     show_program(nullptr);
     const WindowSettings s = read_settings();
     if (s.gpu_renderer) {
@@ -2379,7 +2405,7 @@ void open_window() {
     if (device) home::open_pool(renderer, device);
 }
 
-// a crash: a minidump in <data>/crash/HomeMenu3DS-<date>-<time>.dmp (lldb -c opens it) and a line straight
+// a crash: a minidump in <data>/crash/Nativ3DS-<date>-<time>.dmp (lldb -c opens it) and a line straight
 // into <data>/crash/crashes.txt: the log goes through a pipe (log_file.h) whose last lines die with the
 // process, so before this a crash left nothing behind
 void write_crash_dump(EXCEPTION_POINTERS *e) {
@@ -2389,7 +2415,7 @@ void write_crash_dump(EXCEPTION_POINTERS *e) {
     SYSTEMTIME t;
     GetLocalTime(&t);
     wchar_t name[64];
-    swprintf(name, 64, L"HomeMenu3DS-%04u%02u%02u-%02u%02u%02u.dmp", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    swprintf(name, 64, L"Nativ3DS-%04u%02u%02u-%02u%02u%02u.dmp", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
     const std::filesystem::path dump = folder / name;
     HMODULE dbghelp = LoadLibraryW(L"dbghelp.dll");
     using Write = BOOL(WINAPI *)(HANDLE, DWORD, HANDLE, int, void *, void *, void *);
@@ -2435,6 +2461,40 @@ LONG WINAPI report_exception(EXCEPTION_POINTERS *e) {
     leave(1);
 }
 
+// an applet that the installer left for later: the notice until it is ready; its button, HOME or B, and the menu
+// comes back while it is still being made
+void await_applet(const Program &p) {
+    const std::string module = p.module; // applets/<title id>.dll
+    const size_t at = module.rfind('/') + 1;
+    const uint64_t title = std::strtoull(module.substr(at).c_str(), nullptr, 16);
+    std::string why;
+    if (!title || !native_build::start(title, why)) return;
+    log("host: %s isn't ready, %s: it is awaited", p.module, why.c_str());
+    const std::string language = user_setting("language");
+    popup.show(title, language.empty() ? 5 : std::atoi(language.c_str()), true);
+    for (uint64_t failed_at = 0; !popup.gone();) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (popup.event(e, renderer) || home_button(e)) popup.leave();
+            if (e.type == SDL_EVENT_QUIT) { // the menu closes it as always
+                popup.forget();
+                SDL_PushEvent(&e);
+                return;
+            }
+        }
+        if (native_build::building(title)) ;
+        else if (available(p)) popup.ready();
+        else if (!failed_at) {
+            log("host: its build failed: nand/import/%016llx.build.log says why", (unsigned long long)title);
+            failed_at = SDL_GetTicks(), popup.fail();
+        }
+        else if (SDL_GetTicks() - failed_at >= FAILED_NOTICE_MS) popup.leave();
+        show_jump_notice();
+        SDL_Delay(8);
+    }
+    popup.forget();
+}
+
 // the module that follows the one that ended
 void next_module() {
     uint32_t app;
@@ -2456,6 +2516,7 @@ void next_module() {
     SDL_SetNumberProperty(SDL_GetGlobalProperties(), "home.started_by", from == APP_HOME_MENU ? 0 : from);
     unload(system_module);
     const Program *p = app ? find_program(app) : nullptr;
+    if (p && !available(*p)) await_applet(*p);
     if (app && (!p || !available(*p))) {
         log("host: applet %#x isn't available; back to the menu", app);
         p = nullptr;
@@ -2515,6 +2576,7 @@ int wmain(int argc, wchar_t **argv) {
     if (std::error_code ec; !std::filesystem::is_regular_file(image_of(menu), ec))
         fail("home-menu.cxi not found next to the program");
     open_window();
+    if (native_build::start_rest()) log("host: the programs left for later go on being prepared (kit/pending.txt)");
     {
         const char *data = std::getenv("HOME_DATA_DIR");
         const std::filesystem::path sd = data && *data ? std::filesystem::path(data) / "sdmc" : program_directory() / "sdmc";
@@ -2693,6 +2755,7 @@ int wmain(int argc, wchar_t **argv) {
                 open_amiibo_picker();
             was_scanning = scanning;
         }
+        native_build::playing(active == &application_module && application_module.api && !jump_waiting);
         if (update_luma_menu()) continue;
         update_port_options();
         static uint64_t hb_title = 0; // Rosalina's title for the homebrew: it isn't prepared as itself (title_dialog.cpp)

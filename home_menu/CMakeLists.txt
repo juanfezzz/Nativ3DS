@@ -1,7 +1,7 @@
-# HomeMenu3DS: the recompiled USA HOME Menu and Instruction Manual applet on the plain Clockwork runtime
+# Nativ3DS: the recompiled USA HOME Menu and Instruction Manual applet on the plain Clockwork runtime
 # each a module (DLL) of one window. Windows only, with the portable LLVM-MinGW tools.
 if(NOT MINGW)
-    message(FATAL_ERROR "HomeMenu3DS is built with the portable LLVM-MinGW tools (home_menu/build.ps1)")
+    message(FATAL_ERROR "Nativ3DS is built with the portable LLVM-MinGW tools (home_menu/build.ps1)")
 endif()
 # Installed (home_menu/installer, kit.txt): the runtime comes compiled, and only the console's programs are built
 if(EXISTS "${CMAKE_SOURCE_DIR}/kit.txt")
@@ -160,10 +160,10 @@ target_link_libraries(HomeFriends PRIVATE SDL3::SDL3 ws2_32 bcrypt winhttp crypt
 
 # the window and whatever module runs in it
 enable_language(RC)
-add_executable(HomeMenu3DS host_main.cpp rosalina_tools.cpp room_server.cpp amiibo.cpp phone_screen.cpp HomeMenu3DS.rc)
-target_include_directories(HomeMenu3DS PRIVATE "${CMAKE_SOURCE_DIR}/src")
-target_link_libraries(HomeMenu3DS PRIVATE SDL3::SDL3 psapi windowscodecs ole32 oleaut32 bcrypt gdi32 ws2_32 iphlpapi home_enet)
-add_dependencies(HomeMenu3DS HomeMenuCore ManualApplet HomeFriends InstallCia)
+add_executable(Nativ3DS host_main.cpp rosalina_tools.cpp room_server.cpp amiibo.cpp phone_screen.cpp Nativ3DS.rc)
+target_include_directories(Nativ3DS PRIVATE "${CMAKE_SOURCE_DIR}/src")
+target_link_libraries(Nativ3DS PRIVATE SDL3::SDL3 psapi windowscodecs ole32 oleaut32 bcrypt gdi32 ws2_32 iphlpapi home_enet)
+add_dependencies(Nativ3DS HomeMenuCore ManualApplet HomeFriends InstallCia)
 
 # InstallCia.exe: installs a .cia in nand/title without Python (cia_installer.h; FBI and download play)
 add_executable(InstallCia install_cia_main.cpp)
@@ -172,11 +172,11 @@ target_link_options(InstallCia PRIVATE -municode -static)
 target_link_libraries(InstallCia PRIVATE bcrypt)
 target_compile_definitions(InstallCia PRIVATE _WIN32_WINNT=0x0A00 NOMINMAX _CRT_SECURE_NO_WARNINGS)
 
-foreach(target home_runtime HomeMenu3DS HomeFriends)
+foreach(target home_runtime Nativ3DS HomeFriends)
     target_compile_definitions(${target} PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS
         WINVER=0x0A00 _WIN32_WINNT=0x0A00 NTDDI_VERSION=0x0A000002)
     target_link_options(${target} PRIVATE -static)
 endforeach()
-target_link_options(HomeMenu3DS PRIVATE -municode)
-add_custom_command(TARGET HomeMenu3DS POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:SDL3::SDL3>" "$<TARGET_FILE_DIR:HomeMenu3DS>")
+target_link_options(Nativ3DS PRIVATE -municode)
+add_custom_command(TARGET Nativ3DS POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:SDL3::SDL3>" "$<TARGET_FILE_DIR:Nativ3DS>")

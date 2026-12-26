@@ -1,5 +1,5 @@
 # Recompiles the user's dumps of the HOME Menu (system_dumps/home_menu) and the Instruction Manual
-# applet (system_dumps/manual_applet) and builds dist/HomeMenu3DS.exe (the window),
+# applet (system_dumps/manual_applet) and builds dist/Nativ3DS.exe (the window),
 # dist/HomeMenuCore.dll (the menu) and dist/ManualApplet.dll (the manuals) with the portable tools of
 # scripts/portable_tools.ps1 (downloaded the first time), in build/home-menu. build.cmd runs this.
 # -SkipRecompile: use the recompiled code as it is. -IfNeeded: recompile only what isn't there yet.
@@ -70,7 +70,7 @@ try {
         "-DPython3_EXECUTABLE=$root/python/python.exe" -DHOME_FAST_BUILD=OFF
     if ($LASTEXITCODE -ne 0) { throw 'Could not configure the HOME Menu build.' }
     $appletTargets = @($applets | Where-Object { Test-Path -LiteralPath "generated/applets/$_" } | ForEach-Object { "applet_$_" })
-    cmake --build build/home-menu --target HomeMenu3DS HomeMenuCore ManualApplet HomeFriends @appletTargets --parallel 8
+    cmake --build build/home-menu --target Nativ3DS HomeMenuCore ManualApplet HomeFriends @appletTargets --parallel 8
     if ($LASTEXITCODE -ne 0) { throw 'HOME Menu compilation failed.' }
     New-Item -ItemType Directory -Path $dist, "$dist/licenses" -Force | Out-Null
     Copy-Item -LiteralPath build/upstream/SDL3-3.4.0/lib/x64/SDL3.dll -Destination $dist -Force
@@ -90,6 +90,9 @@ try {
     if (Test-Path -LiteralPath $font) {
         python home_menu/make_font.py $font (Join-Path $dist 'home-menu-font.bcfnt')
         if ($LASTEXITCODE -ne 0) { throw 'Could not decompress the shared font.' }
+        # The menu's dialog, for the notice while a program is prepared (preparing_popup.h).
+        python home_menu/installer/looks.py --dialog system_dumps/home_menu/romfs --font (Join-Path $dist 'home-menu-font.bcfnt') --out (Join-Path $dist 'preparing-dialog')
+        if ($LASTEXITCODE -ne 0) { throw 'Could not read the HOME Menu''s dialog.' }
     }
     # The console's built-in applications (tools/extract_system_apps.py): what the menu lists of each,
     # its NCCH header, icon (SMDH) and banner (CBMD). Only the old 3DS ones (00040010 0002xxxx): the
@@ -127,7 +130,7 @@ try {
         $to = New-Item -ItemType Directory -Path (Join-Path $dist 'system-data') -Force
         Copy-Item -Path "$data/*.cfa" -Destination $to -Force
     }
-    Copy-Item -LiteralPath build/home-menu/home_menu/HomeMenu3DS.exe, build/home-menu/home_menu/HomeMenuCore.dll,
+    Copy-Item -LiteralPath build/home-menu/home_menu/Nativ3DS.exe, build/home-menu/home_menu/HomeMenuCore.dll,
         build/home-menu/home_menu/ManualApplet.dll, build/home-menu/home_menu/HomeFriends.dll, build/home-menu/home_menu/InstallCia.exe, extracted/home-menu.cxi, extracted/manual-applet.cxi `
         -Destination $dist -Force
     if ($appletTargets.Count) {
@@ -163,7 +166,7 @@ try {
     # Nintendo DS games (melonDS, home_menu/ds): the menu works without it, only those games don't open
     powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot/ds/build.ps1" -OutputDirectory ((Resolve-Path $dist).Path)
     if ($LASTEXITCODE -ne 0) { Write-Warning 'DSGame.dll was not built: Nintendo DS games will not open.' }
-    Write-Host "HOME Menu: $(Join-Path $dist 'HomeMenu3DS.exe')"
+    Write-Host "HOME Menu: $(Join-Path $dist 'Nativ3DS.exe')"
 } finally {
     Pop-Location
 }

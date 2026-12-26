@@ -22,7 +22,7 @@ def secrets():
         found += [('e-mail', value)] if value else []
     settings = ROOT / 'dist/userdata/settings.ini'
     if settings.exists():
-        for name, value in re.findall(rb'(?m)^(console_serial|console_mac|discord_client_id)=(\S+)', settings.read_bytes()):
+        for name, value in re.findall(rb'(?m)^(console_serial|console_mac)=(\S+)', settings.read_bytes()):
             found.append((name.decode(), value.lower()))
     for title, parts in (('0004013000003202', ((2708, 12), (2724, 8))), ('0004013000003802', ((96028, 32), (96088, 32)))):
         module = ROOT / f'system_dumps/sysmodules/{title}/exefs/code.bin'

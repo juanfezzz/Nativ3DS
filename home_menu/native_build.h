@@ -61,8 +61,9 @@ inline std::string utf8(const std::filesystem::path &p) {
 // the console's built-in applications (category 00040010) live in system-apps and are built from the
 // user's extracted copy (tools/extract_system_apps.py); the rest, from nand/title
 inline bool built_in(uint64_t id) { return uint32_t(id >> 32) == 0x00040010; }
+inline bool is_applet(uint64_t id) { return uint32_t(id >> 32) == 0x00040030; } // applets/<id>.dll
 inline std::filesystem::path title_folder(uint64_t id) {
-    return built_in(id) ? dist() / "system-apps" / hex(id) : nand() / "title" / hex(id);
+    return built_in(id) || is_applet(id) ? dist() / "system-apps" / hex(id) : nand() / "title" / hex(id);
 }
 
 // where its update is (update.cxi, update.json): beside a game; a built-in application's, in nand/title
@@ -165,6 +166,35 @@ inline bool can_improve(uint64_t id) {
     return ec || wanted > built;
 }
 
+#ifdef _WIN32
+// the installer's own script, for what it left for later: the console opens before every program is native
+inline std::wstring prepare_console(const std::wstring &what) {
+    const std::filesystem::path kit = places::source_tree(dist());
+    return L"\"" + (kit / "build/p/python/python.exe").wstring() + L"\" -u \"" + (kit / "home_menu/installer/prepare_console.py").wstring() + L"\" " + what;
+}
+// goes on with them in the background, also after the window is closed; one at a time, whatever the windows open
+inline bool start_rest() {
+    std::error_code ec;
+    const std::filesystem::path kit = places::source_tree(dist());
+    if (!places::installed(dist()) || own_nand() || !std::filesystem::exists(kit / "pending.txt", ec)) return false;
+    std::wstring command = prepare_console(L"rest");
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    const DWORD flags = CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | IDLE_PRIORITY_CLASS;
+    if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, flags | CREATE_BREAKAWAY_FROM_JOB, nullptr, kit.c_str(), &si, &pi) &&
+        !CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, flags, nullptr, kit.c_str(), &si, &pi)) return false;
+    CloseHandle(pi.hThread), CloseHandle(pi.hProcess);
+    return true;
+}
+// while something is played, that work stands still: it looks for this event
+inline void playing(bool now) {
+    static HANDLE event = nullptr;
+    if (now && !event) event = CreateEventW(nullptr, TRUE, TRUE, L"Local\\Nativ3DS-playing");
+    else if (!now && event) CloseHandle(event), event = nullptr;
+}
+#endif
+
 // starts the build of a title installed in nand/title; false if it can't (no source tree, already
 // native, not installed there). `why` says what happened, for the log
 inline bool start(uint64_t id, std::string &why) {
@@ -175,7 +205,10 @@ inline bool start(uint64_t id, std::string &why) {
     if (uint32_t(id >> 32) == 0x0004008C) return why = "downloadable content: nothing to build", false;
     if (is_gba(id)) return why = "a Game Boy Advance game: titles/GBAGame.dll is missing", false;
     if (building(id)) return why = "already being built", true;
-    if (built_in(id)) {
+    if (is_applet(id)) { // only what the installer left for later (prepare_console.py)
+        if (!places::installed(dist()) || !std::filesystem::exists(root / "system_dumps" / "applets" / hex(id) / "exheader.bin", ec))
+            return why = "not extracted in system_dumps/applets", false;
+    } else if (built_in(id)) {
         if (!std::filesystem::exists(root / "system_dumps" / "system_apps" / hex(id) / "exheader.bin", ec))
             return why = "not extracted in system_dumps/system_apps", false;
     } else if (!std::filesystem::exists(title_folder(id) / "content.cxi", ec))
@@ -186,9 +219,11 @@ inline bool start(uint64_t id, std::string &why) {
     const std::filesystem::path marker = import_dir() / (hex(id) + ".building");
     const std::filesystem::path log = import_dir() / (hex(id) + ".build.log");
     std::ofstream(marker) << "install_title.ps1 " << hex(id) << "\n";
-    std::wstring command = L"cmd.exe /s /c \"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"" +
-                           script.wstring() + L"\" " + std::filesystem::path(hex(id)).wstring() +
-                           (built_in(id) ? L" -SystemApp" : L" -SkipInstall") + L" > \"" + log.wstring() + L"\" 2>&1 & del \"" + marker.wstring() + L"\"\"";
+    const std::wstring name = std::filesystem::path(hex(id)).wstring();
+    std::wstring command = L"cmd.exe /s /c \"" +
+                           (is_applet(id) ? prepare_console(L"applet " + name)
+                                          : L"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"" + script.wstring() + L"\" " + name +
+                                                (built_in(id) ? L" -SystemApp" : L" -SkipInstall")) + L" > \"" + log.wstring() + L"\" 2>&1 & del \"" + marker.wstring() + L"\"\"";
     STARTUPINFOW si{};
     si.cb = sizeof si;
     PROCESS_INFORMATION pi{};

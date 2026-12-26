@@ -1,2 +1,28 @@
+#define QUOTED(x) #x
+#define TEXT_OF(x) QUOTED(x)
 1 ICON "Nativ3DS.ico"
 1 24 "installer.manifest"
+// make_installer.ps1 gives the version (VERSION)
+1 VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS 0x40004
+FILETYPE 1
+{
+    BLOCK "StringFileInfo"
+    {
+        BLOCK "040904B0"
+        {
+            VALUE "CompanyName", "Nativ3DS"
+            VALUE "FileDescription", "Nativ3DS Installer"
+            VALUE "FileVersion", TEXT_OF(VERSION_TEXT)
+            VALUE "ProductName", "Nativ3DS"
+            VALUE "ProductVersion", TEXT_OF(VERSION_TEXT)
+            VALUE "OriginalFilename", TEXT_OF(FILE_NAME)
+        }
+    }
+    BLOCK "VarFileInfo"
+    {
+        VALUE "Translation", 0x409, 1200
+    }
+}

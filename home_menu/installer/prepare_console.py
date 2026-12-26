@@ -3,6 +3,12 @@ of the user's own console to the HOME Menu and its programs, native, in <install
 
     python prepare_console.py console --titles <nand>/title [--keys aes_keys.txt] [--seeds seeddb.bin] [--language 0-3]
     python prepare_console.py configure      only CMake, for install_title.ps1
+    python prepare_console.py rest           the programs that console left for later (LATER), in the background
+    python prepare_console.py applet <id>    one of its applets, as install_title.ps1 does an application
+
+The console opens once the menu, its Settings and the applets everything uses are native. The rest goes on by itself
+while it is used (host_main.cpp starts it, while kit/pending.txt is there), one at a time, stops while something is
+played, and gives way to whatever the user opens or installs (native_build.h).
 
 It writes how far it is, a line each time: "@ <0 to 1000> <seconds left, or -1> <step>". What was already done stays done
 when it is started again. Whatever goes wrong ends in "! <reason>" (files, region, keys, space, or build) and exit code 1.
@@ -31,6 +37,11 @@ APPLETS = ['0004003000009302', '0004003000009602', '0004003000009702', '00040030
            '000400300000cd02', '000400300000f602', '0004003000008b02', '0004003000009e02']
 ONLY_MANUALS = ['000400102002cf00', '000400102002d100', '000400102002d300', '000400102002d500']
 FBI = '000400000f800100'
+LATER = ['0004001000021700', '0004001000021400', '0004001000021500', '0004003000009e02', '000400300000cb02', '000400300000cc02', '0004001000021800',
+         '0004001000021200', '0004001000021300', '0004001000021100', '0004003000009402', '0004001000021900', '0004001000021e00', '0004001000021d00',
+         '000400300000ce02', '000400300000f602', '000400300000cd02', '000400300000bd02', '0004003000008b02', '0004001000021b00', '0004001000021a00',
+         '0004001020024100', '000400100002c000']  # what is opened first, first; the applications not here, at the end
+AT_ONCE = ['0004001000021000']  # the only application needed from the start: System Settings (the first setup)
 SD_CARD = '0004001020024100'  # microSD management, which a New 3DS' System Settings opens
 QUIET = {'creationflags': 0x08000000 | 0x00004000}  # no window, below normal priority
 
@@ -121,7 +132,7 @@ def extract(titles, keys):
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
         for i, done in enumerate(concurrent.futures.as_completed([pool.submit(w) for w in work])):
             done.result()
-            tell(0.01 + 0.03 * (i + 1) / len(work), -1, 'files')
+            tell(0.01 + 0.09 * (i + 1) / len(work), -1, 'files')
     apps('00040010', 'system_apps', wanted, True)
     apps('00040030', 'applets', applets, True)
     index = json.loads((dumps / 'applets/index.json').read_text(encoding='utf-8'))
@@ -164,6 +175,13 @@ def programs():
     return out
 
 
+def header(applet):
+    app = KIT / f'extracted/applets/{applet}.cxi'
+    if app.exists():  # its header with the crypto flags as they are in the assembled one
+        with app.open('rb') as f:
+            (DIST / f'system-apps/{applet}/ncch.bin').write_bytes(f.read(0x200))
+
+
 def lists(titles):
     """What the menu lists of each of the console's titles, and the files its programs read."""
     dumps, to = KIT / 'system_dumps', DIST / 'system-apps'
@@ -177,10 +195,7 @@ def lists(titles):
                            (source / 'manual.cfa', 'manual.cfa')):
             if file and file.exists():
                 shutil.copyfile(file, folder / name)
-        app = KIT / f'extracted/applets/{source.name}.cxi'
-        if app.exists():  # the header with its crypto flags as they are in the assembled one
-            with app.open('rb') as f:
-                (folder / 'ncch.bin').write_bytes(f.read(0x200))
+        header(source.name)
     (DIST / 'system-data').mkdir(exist_ok=True)
     for cfa in (dumps / 'system_data').glob('*.cfa'):
         shutil.copyfile(cfa, DIST / 'system-data' / cfa.name)
@@ -196,6 +211,8 @@ def small_things(keys):
     font = dumps / 'system_data/x_0004009b00014002/romfs/cbf_std.bcfnt.lz'
     if font.exists() and not (DIST / 'home-menu-font.bcfnt').exists():
         python('home_menu/make_font.py', font, DIST / 'home-menu-font.bcfnt')
+    if not (DIST / 'preparing-dialog/screens.txt').exists(): # the menu's dialog, for the notice while a program is prepared
+        python('home_menu/installer/looks.py', '--dialog', dumps / 'home_menu/romfs', '--font', DIST / 'home-menu-font.bcfnt', '--out', DIST / 'preparing-dialog')
     # neither stops the console: without them, a plain dialog, and stereo
     for made, command in (
             (DIST / 'dsp-surround.bin', [KIT / 'bin/SurroundFilter.exe', dumps / 'home_menu/exefs/code.bin', DIST / 'dsp-surround.bin']),
@@ -241,11 +258,16 @@ def target_of(p):
     return {'menu': 'HomeMenuCore', 'manual': 'ManualApplet', 'applet': f'applet_{p[1]}', 'app': f'title_{p[1]}'}[p[0]]
 
 
+def made(p):  # its DLL: an antivirus can take one away, and then it is made again
+    name = f'{target_of(p)}.dll' if p[0] in ('menu', 'manual') else f'applets/{p[1]}.dll' if p[0] == 'applet' else f'titles/{p[1]}.dll'
+    return (DIST / name).exists()
+
+
 def compile_all(all_of_them, start, end):
     built = KIT / 'build/home-menu/home_menu'
     ready = KIT / 'build/compiled'
     ready.mkdir(parents=True, exist_ok=True)
-    pending = [p for p in all_of_them if not (ready / p[1]).exists()]
+    pending = [p for p in all_of_them if not (ready / p[1]).exists() or not made(p)]
     if not pending:
         return
     configure()
@@ -307,11 +329,19 @@ def fbi():
     run('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', KIT / 'home_menu/install_title.ps1', FBI, '-SkipInstall')
 
 
-def clean():
-    """What only preparing needed: the C and its objects (gigabytes), and the copies it was made from."""
-    for folder in ('generated', 'extracted', 'build/cro', 'build/titles', 'build/home-menu'):
+def clean(done, everything):
+    """What only preparing `done` needed: the C and its objects (gigabytes). At the end, the copies it was made from too."""
+    build, dumps = KIT / 'build/home-menu/home_menu', KIT / 'system_dumps'
+    for p in done:
+        for folder in (KIT / folder_of(p), KIT / f'build/titles/{p[1]}', KIT / f'build/cro/{p[1]}', KIT / f'extracted/applets/{p[1]}',
+                       build / f'CMakeFiles/{target_of(p)}.dir', build / f'CMakeFiles/{target_of(p)}_code.dir'):
+            shutil.rmtree(folder, ignore_errors=True)
+    if not everything:
+        return
+    for folder in ('extracted', 'build/cro'):
         shutil.rmtree(KIT / folder, ignore_errors=True)
-    dumps = KIT / 'system_dumps'
+    if not any((KIT / 'generated/titles').glob('*')):  # no game was installed meanwhile
+        shutil.rmtree(KIT / 'build/home-menu', ignore_errors=True)
     for folder in ('firm', 'home_menu', 'manual_applet', 'applets', 'system_data/x_0004009b00014002'):
         shutil.rmtree(dumps / folder, ignore_errors=True)
     for cfa in (dumps / 'system_data').glob('*.cfa'):  # they are in <dist>/system-data
@@ -319,6 +349,120 @@ def clean():
     for title in (dumps / 'system_apps').iterdir():  # what recompiling one of them again needs
         if title.is_dir() and title.name in ONLY_MANUALS:
             shutil.rmtree(title, ignore_errors=True)
+
+
+# --- the rest, while the console is used
+
+IMPORT = DIST / 'nand/import'
+kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+for f in ('CreateMutexW', 'OpenMutexW', 'OpenEventW'):
+    getattr(kernel, f).restype = ctypes.c_void_p
+kernel.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+kernel.ReleaseMutex.argtypes = kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+
+
+class Turn:
+    """install_title.ps1's: one build at a time in build/home-menu."""
+    def __enter__(self):
+        self.mutex = kernel.CreateMutexW(None, False, 'Local\\HomeMenu3DS-build')
+        kernel.WaitForSingleObject(self.mutex, 0xFFFFFFFF)
+
+    def __exit__(self, *_):
+        kernel.ReleaseMutex(self.mutex)
+        kernel.CloseHandle(self.mutex)
+
+
+def exists(opened):
+    if opened:
+        kernel.CloseHandle(opened)
+    return bool(opened)
+
+
+def busy(own=None):
+    """A game or an application is in front (host_main.cpp), or the user waits for another program."""
+    if exists(kernel.OpenEventW(0x100000, False, 'Local\\Nativ3DS-playing')):
+        return True
+    for marker in IMPORT.glob('*.building'):
+        if marker.stem == own:
+            continue
+        try:
+            old = time.time() - marker.stat().st_mtime > 60
+        except OSError:
+            continue
+        if own or not old or exists(kernel.OpenMutexW(0x100000, False, 'Local\\HomeMenu3DS-build')):
+            return True
+        marker.unlink(missing_ok=True)  # left by a build that was cut short
+    return False
+
+
+def native(p):
+    return (DIST / ('applets' if p[0] == 'applet' else 'titles') / f'{p[1]}.dll').exists()
+
+
+def applet(title):
+    """What install_title.ps1 is for an application, with its log's lines (preparing_time.h)."""
+    p = ('applet', title)
+    with Turn():
+        if native(p):
+            return
+        code = (KIT / f'system_dumps/applets/{title}/exefs/code.bin').stat().st_size / (1 << 20)
+        print(f'@convert {int(time.time())} {code:.3f}', flush=True)
+        ready = KIT / 'build/converted'
+        if not (ready / title).exists() or not (KIT / folder_of(p)).is_dir():
+            python('home_menu/convert.py', 'applet', title)
+            (ready / title).write_text('1')
+        header(title)
+        size = sum(f.stat().st_size for f in (KIT / folder_of(p)).iterdir()) / (1 << 20)
+        print(f'@compile {int(time.time())} {size:.3f}', flush=True)
+        compile_all([p], 0, 1)
+
+
+def rest():
+    alone = kernel.CreateMutexW(None, False, 'Local\\Nativ3DS-rest')
+    if ctypes.get_last_error() == 183 or not alone:  # another window's
+        return
+    pending = KIT / 'pending.txt'
+    if not pending.exists():
+        return
+    os.environ['CMAKE_BUILD_PARALLEL_LEVEL'] = str(max(1, min(jobs(), (os.cpu_count() or 2) * 3 // 4)))
+    IMPORT.mkdir(parents=True, exist_ok=True)
+    idle = 0x08000000 | 0x00000040  # no window, only what nobody else uses
+    left = [tuple(line.split()) for line in pending.read_text().splitlines() if line.strip()]
+    failed = []
+    while left:
+        p = left[0]
+        if native(p):
+            left.pop(0)
+            continue
+        while busy():
+            time.sleep(1)
+        marker, log = IMPORT / f'{p[1]}.building', IMPORT / f'{p[1]}.build.log'
+        marker.write_text('prepare_console.py rest\n')
+        command = [sys.executable, '-u', __file__, 'applet', p[1]] if p[0] == 'applet' else \
+            ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(KIT / 'home_menu/install_title.ps1'), p[1], '-SystemApp']
+        with log.open('wb') as out:
+            work = subprocess.Popen(command, cwd=KIT, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=idle)
+            stopped = False
+            while work.poll() is None:
+                time.sleep(0.5)
+                if busy(p[1]):  # what is compiled stays, and it goes on from there
+                    subprocess.run(['taskkill', '/T', '/F', '/PID', str(work.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x08000000)
+                    work.wait()
+                    stopped = True
+        marker.unlink(missing_ok=True)
+        if stopped:
+            continue
+        left.pop(0)
+        if native(p):
+            with Turn():
+                clean([p], False)
+        else:
+            failed.append(p)  # opening it tries again
+        pending.write_text(''.join(f'{k} {t}\n' for k, t in left + failed))
+    if not failed:
+        with Turn():
+            clean([], True)
+    pending.unlink(missing_ok=True)
 
 
 def console(a):
@@ -334,11 +478,13 @@ def console(a):
     tell(0, -1, 'files')
     extract(a.titles, a.keys)
     everything = programs()
-    convert(everything, 0.05, 0.22)
+    first = [p for p in everything if p[1] not in LATER and (p[0] != 'app' or p[1] in AT_ONCE)]
+    later = sorted((p for p in everything if p not in first), key=lambda p: LATER.index(p[1]) if p[1] in LATER else len(LATER))
+    convert(first, 0.12, 0.3)
     small_things(a.keys)
     lists(a.titles)
-    compile_all(everything, 0.23, 0.95)
-    tell(0.95, 60, 'fbi')
+    compile_all(first, 0.32, 0.88)
+    tell(0.88, 60, 'fbi')
     fbi()
     tell(0.99, 5, 'finish')
     settings = DIST / 'userdata/settings.ini'
@@ -351,14 +497,16 @@ def console(a):
             f.write(f'console_mac={mac}\n')
     for folder in ('cias', '3ds', 'roms/nds', 'luma/titles', 'luma/plugins'):
         (DIST / 'sdmc' / folder).mkdir(parents=True, exist_ok=True)
-    clean()
+    clean(first + [('app', FBI)], False)
+    (KIT / 'pending.txt').write_text(''.join(f'{k} {t}\n' for k, t in later))
     (KIT / 'ready.txt').write_text('1')
     tell(1, 0, 'finish')
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=['console', 'configure'])
+    ap.add_argument('what', choices=['console', 'configure', 'rest', 'applet'])
+    ap.add_argument('title', nargs='?', help='applet: its id')
     ap.add_argument('--titles', type=Path)
     ap.add_argument('--keys', type=Path)
     ap.add_argument('--seeds', type=Path)
@@ -369,7 +517,7 @@ def main():
     environment()
     os.chdir(KIT)
     try:
-        configure() if a.what == 'configure' else console(a)
+        {'configure': configure, 'rest': rest, 'applet': lambda: applet(a.title), 'console': lambda: console(a)}[a.what]()
     except Stop as e:
         print(f'! {e}', flush=True)
         sys.exit(1)
